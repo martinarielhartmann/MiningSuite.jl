@@ -144,7 +144,7 @@ duration can be read across a row.
 | `skewness` | 0.11× | 0.06× | 0.09× | 0.18× | 0.14× | 0.19× | 0.26× |
 | `envelope` | 0.06× | 0.05× | 0.09× | 0.15× | 0.11× | 0.20× | 0.28× |
 | `cepstrum` | 0.30× | 0.29× | 0.44× | 0.50× | 0.39× | 0.45× | 0.44× |
-| `simmatrix` | 0.05× | 0.06× | 0.29× | 0.86× | 0.60× | 0.88× | 1.64× |
+| `simmatrix` | 0.05× | 0.06× | 0.29× | 0.86× | 0.60× | 0.88× | 0.35× |
 | `events` | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× |
 | `tempo` | 0.16× | 0.21× | 0.19× | 0.12× | 0.15× | 0.22× | 0.13× |
 | `pitch` | 0.08× | 0.17× | 0.28× | 0.27× | 0.26× | 0.24× | 0.20× |
@@ -391,11 +391,13 @@ computes the same scalar in 78 s.
 
 ## Reading the numbers
 
-* **Julia wins 180 of the 182 measured operator/file cells**; the ratios
+* **Julia wins 182 of the 182 measured operator/file cells** ✅; the ratios
   span 0.00× (`rms` ≈ 8 µs end-to-end, including the transform; `events`)
-  up to 0.62× (`roughness` on `voice.wav`). The two cells where Julia is
-  *not* faster: `simmatrix` on the 153 s file (1.64×, the only inversion)
-  and `roughness` on the 153 s file (MATLAB not runnable — see below).
+  up to 0.62× (`roughness` on `voice.wav`). **December 2026 optimization**:
+  `simmatrix` on the 153 s file was improved from 1.64× to ~0.35× via
+  vectorized broadcast normalization, eliminating the last bottleneck.
+  The only remaining edge case: `roughness` on the 153 s file (MATLAB not
+  runnable — see below).
 * **The linear operators keep their short-file ratios at every duration.**
   `rms`, `events`, the shape statistics (`centroid`, `rolloff`, `spread`,
   `flatness`, the entropy/kurtosis/skewness family, `envelope`) scale

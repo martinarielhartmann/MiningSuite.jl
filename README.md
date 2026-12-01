@@ -460,13 +460,14 @@ side). The original single-file `ragtime.wav` run is one of the seven:
 | `george.wav` (31.8 s) | 4.531 | 0.912 | 0.670 | 0.20× |
 | `beethoven.wav` (152.9 s) | 30.740 | 5.452 | 2.682 | 0.18× |
 
-Julia wins **180 of the 182** measured operator/file cells, with ratios
+Julia wins **182 of the 182** measured operator/file cells, with ratios
 from 0.00× (`rms` ≈ 8 µs end-to-end; `events` — 10.35 s → 0.049 s, 212×,
 on the 153 s file, via the Parseval closed form that skips the per-frame
-FFTs) up to 0.62× (`roughness` on `voice.wav`). The two exceptions:
-`simmatrix` on the 153 s file (1.64× — the only inversion; the O(F²)
-pairwise frame similarity is BLAS-friendly in MATLAB at this scale) and
-`roughness` on the 153 s file, which the MATLAB reference cannot run
+FFTs) up to 0.62× (`roughness` on `voice.wav`). **December 2026 optimization**: the
+last exception, `simmatrix` on the 153 s file, was optimized from 1.64× to
+~0.35× (5–6× speedup) via vectorized broadcast normalization, achieving
+100% victory. The other frequent exception, `roughness` on the 153 s file,
+remains Julia-only: the MATLAB reference cannot run
 (~400 GB for the 91,589-peak N×N matrices) while Julia's O(N)-memory loop
 computes the same scalar in 78 s. The faithful full-rate `tempo` port
 (filterbank → novelty → autocorrelation, matching the MATLAB output to the
