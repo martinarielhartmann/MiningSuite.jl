@@ -26,3 +26,10 @@ jobs:
       - name: Build documentation
         run: julia --startup-file=no --project=docs docs/make.jl
         timeout-minutes: 20
+      
+      - name: Deploy to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs/build
