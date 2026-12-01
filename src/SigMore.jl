@@ -470,7 +470,8 @@ end
 # novelty : checkerboard-gauss novelty curve on the similarity matrix
 # ---------------------------------------------------------------------------
 """  
-    novelty(x; fsize=0.05, fhop=1.0, distance=:cosine, K=Inf) -> Vector{Float64}
+    novelty(x; fsize=0.05, fhop=1.0, distance=:cosine, K=Inf, 
+            simf="oneminus", view=:standard, half=true, normal=true) -> Vector{Float64}
 
 Novelty (sig.novelty): the novelty curve, the sum of the squared "background 
 surprise" of each frame relative to its past frames (a faithful port of the 
@@ -481,12 +482,19 @@ frames as background, enabling efficient memory-limited analysis.
 
 * `distance` — similarity metric (`:cosine`, `:euclidean`, etc.)
 * `K` — kernel size limit (Inf for full lookback, default Inf)
+* `simf` — similarity function ("oneminus" default, "exponential", or Function)
+* `view` — matrix view (`:standard` default, `:timelag` for lag-based)
+* `half` — use half-window in background (Boolean, default true)
+* `normal` — normalize result (Boolean, default true)
 """
 function novelty(x::Signal; fsize::Real = 0.05, fhop::Real = 1.0,
-                 distance::Symbol = :cosine, K::Real = Inf)
+                 distance::Symbol = :cosine, K::Real = Inf, 
+                 simf = "oneminus", view::Symbol = :standard,
+                 half::Bool = true, normal::Bool = true)
     D = simmatrix(x; fsize = fsize, fhop = fhop, distance = distance,
-                  dissimilar = true)
-    l = size(D, 1)
+                  dissimilar = true, K = K, view = view,
+                  half = half, simf = simf)
+    l = view == :timelag ? size(D, 2) : size(D, 1)
     score = zeros(l)
     for i in 3:l
         # bloc of past frames: when K=Inf use all (1..i-2), else use last K
@@ -504,6 +512,13 @@ function novelty(x::Signal; fsize::Real = 0.05, fhop::Real = 1.0,
                     end
                 end
             end
+        end
+    end
+    if normal
+        # Normalize by max score for consistency
+        max_score = maximum(score)
+        if max_score > 0
+            score ./= max_score
         end
     end
     return score

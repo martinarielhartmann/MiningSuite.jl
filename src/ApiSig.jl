@@ -1115,14 +1115,28 @@ function events(x; Method = "Spectro", FrameSize = 0.1, FrameHop = 0.1,
 end
 
 """
-    novelty(x; FrameSize=0.05, FrameHop=1.0, Distance="cosine")
+    novelty(x; FrameSize=0.05, FrameHop=1.0, Distance="cosine", 
+            K=Inf, Similarity="oneminus", View="Standard", 
+            Half=true, Normal=true)
 
 Frame novelty score. MATLAB counterpart: `sig.novelty`.
+
+Parameters:
+* `K` / `Width` — kernel size (Inf for full lookback, default Inf)
+* `Similarity` / `Measure` — similarity function (default "oneminus", or "exponential")
+* `View` — output view ("Standard" default, "TimeLag", "Horizontal")
+* `Half` — use half-window in background analysis (Boolean, default true)
+* `Normal` — normalize result (Boolean, default true)
 """
-function novelty(x; FrameSize = 0.05, FrameHop = 1.0, Distance = "cosine")
+function novelty(x; FrameSize = 0.05, FrameHop = 1.0, Distance = "cosine",
+                 K = Inf, Similarity = "oneminus", View = "Standard",
+                 Half = true, Normal = true)
     x = as_signal(x)
     dist = lowercase(string(Distance)) == "euclidean" ? :euclidean : :cosine
-    return _novelty(x; fsize = FrameSize, fhop = FrameHop, distance = dist)
+    view_sym = lowercase(string(View)) == "timelag" ? :timelag : :standard
+    return _novelty(x; fsize = FrameSize, fhop = FrameHop, distance = dist,
+                    K = K, simf = string(Similarity), view = view_sym,
+                    half = onoff(Half), normal = onoff(Normal))
 end
 
 """

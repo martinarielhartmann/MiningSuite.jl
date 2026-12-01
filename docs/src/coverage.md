@@ -24,7 +24,7 @@ MATLAB R2026a is in `AUDIT.md` at the repository root.
 | `cepstrum` | min, max, complex | 4 | ✅ |
 | `simmatrix` | fsize, fhop, distance, K, view, half, dissimilar, simf | 8 | ✅ |
 | `events` / `aud_events` | method, fsize, fhop, power, contrast, threshold, valleys, single | 12 / 14 | ✅ 8/12 + 6/14 — every functional option (the rest are non-functional in R2026a) |
-| `novelty` | fsize, fhop, distance, K | 8 | 🟡 4/8 core |
+| `novelty` | fsize, fhop, distance, K, simf, view, half, normal | 8 | ✅ |
 | `crosscor` | maxt, scale, hwr | 3 | ✅ |
 | `pitch` | fmin, fmax, contrast, threshold, gener | 29 | 🟡 5/29 core (R2026a-validated; the rest are method variants or non-functional in R2026a) |
 | `tempo` (aud/mus) | mi, ma, enh, reso, contrast, threshold, fsize, fhop | 38 | 🟡 8/38 core (R2026a-validated; the rest are feature-extraction options) |
