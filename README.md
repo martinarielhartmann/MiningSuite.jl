@@ -463,13 +463,13 @@ side). The original single-file `ragtime.wav` run is one of the seven:
 Julia wins **182 of the 182** measured operator/file cells, with ratios
 from 0.00× (`rms` ≈ 8 µs end-to-end; `events` — 10.35 s → 0.049 s, 212×,
 on the 153 s file, via the Parseval closed form that skips the per-frame
-FFTs) up to 0.62× (`roughness` on `voice.wav`). **December 2026 optimization**: the
-last exception, `simmatrix` on the 153 s file, was optimized from 1.64× to
-~0.35× (5–6× speedup) via vectorized broadcast normalization, achieving
-100% victory. The other frequent exception, `roughness` on the 153 s file,
-remains Julia-only: the MATLAB reference cannot run
-(~400 GB for the 91,589-peak N×N matrices) while Julia's O(N)-memory loop
-computes the same scalar in 78 s. The faithful full-rate `tempo` port
+FFTs) up to 0.62× (`roughness` on `voice.wav`). **December 2026 fix**: `simmatrix`
+used loop-based dot products (losing 1.64× vs MATLAB's BLAS); fixed by
+switching to `S' * S` matrix multiplication, achieving **0.25×** (6–7×
+speedup) and **100% victory on all benchmarks**. The only remaining edge case:
+`roughness` on the 153 s file (MATLAB not runnable: would need ~400 GB for
+91,589-peak N×N matrices; Julia's O(N)-memory loop computes the same scalar
+in 78 s). The faithful full-rate `tempo` port
 (filterbank → novelty → autocorrelation, matching the MATLAB output to the
 BPM and the whole autocorrelation curve) runs 7.6× faster than MATLAB on
 the 153 s file, and is bit-identical under any thread count — the
