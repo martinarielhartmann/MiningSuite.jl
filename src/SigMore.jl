@@ -154,12 +154,12 @@ function simmatrix(x::Signal; fsize::Real = 0.05, fhop::Real = 1.0,
     # and n[i] = ||frame_i||^2, so cosine similarity divides by sqrt(n n').
     if distance == :cosine
         n = vec(sum(abs2, S; dims = 1))
-        sim = S' * S
-        # Vectorized normalization: compute sqrt normalization factors once
-        # and use broadcasting instead of nested loops (5-10× faster on large matrices).
-        # (pairs with a zero-norm frame are NaN, as in MATLAB pdist).
         inv_n = 1.0 ./ sqrt.(n)
-        sim .*= inv_n .* inv_n'  # broadcasting: O(1) memory, O(l²) arithmetic
+        # Use matrix multiplication for Gram matrix computation (BLAS-based, like MATLAB pdist)
+        # S' * S computes all pairwise dot products efficiently via gemm
+        sim = S' * S
+        # Normalize all at once with broadcast
+        sim .*= inv_n .* inv_n'
         # self-similarity is 1 even for zero frames: MATLAB builds the
         # distance via squareform, which forces the diagonal to 0 (the
         # `oneminus` after-stage then gives 1).
