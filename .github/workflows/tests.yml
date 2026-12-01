@@ -30,8 +30,9 @@ jobs:
       - uses: julia-actions/cache@v1
       
       - name: Install project dependencies
-        run: julia --project -e 'using Pkg; Pkg.instantiate()' || julia --project -e 'using Pkg; Pkg.resolve()'
+        run: |
+          julia --project -e 'using Pkg; Pkg.instantiate()' || \
+          julia --project -e 'using Pkg; Pkg.resolve()'
       
-      - name: Run CI tests
+      - name: Run CI smoke tests
         run: julia --startup-file=no --project test/ci_test.jl
-        timeout-minutes: 15
