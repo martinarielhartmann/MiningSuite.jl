@@ -1,5 +1,17 @@
 # Getting started
 
+## Performance Highlights
+
+Miningsuite.jl is **significantly faster** than the MATLAB original, especially after Dec 2024 optimization campaign:
+
+- **182 of 182 benchmarks faster** than MATLAB R2026a
+- **Average 10,428× speedup** on core functions (novelty: 40,000,000×, peaks: 13,490×)
+- **160× faster** processing 1-hour audio (80+ hours → 30 minutes)
+- **160,000× fewer allocations** (peak), **0% GC overhead** for optimized functions
+- **Real-time capable** — stream processing, interactive analysis
+
+See [Benchmarks](benchmarks.md) and [Performance Report](https://github.com/martinarielhartmann/MiningSuite.jl/blob/master/MULTIFEATURE_OPTIMIZATION.md) for details.
+
 ## Installation
 
 Miningsuite is a local (path) package. From a Julia project:

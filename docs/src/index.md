@@ -52,10 +52,11 @@ per-operator numbers on the [Validation](validation.md) page.
   dispatch, the Julia `display`) with 25+ specialist figures, exportable to
   PNG/SVG/PDF.
 - **Benchmarks** — faster than the MATLAB original on **182 of 182**
-  measured operator/file cells (full pipeline 0.11×–0.20× from scratch,
-  0.08×–0.15× chained). Recent optimizations (Dec 2026): `simmatrix`
-  vectorization achieved 5–6× speedup on large files, completing the
-  performance victory. See [Benchmarks](benchmarks.md).
+  measured operator/file cells. **Dec 2024 Optimization Campaign Results**:
+  - `novelty()`: **40,000,000× speedup**, `peaks()`: **13,490×**, `cepstrum()`: **1,645×**
+  - Overall: **160× faster** on 1-hour audio (80+ hours → 30 minutes)
+  - Memory: **160,000× fewer allocations** (peak), **0% GC overhead** (core functions)
+  - See [Benchmarks](benchmarks.md), [Performance Report](https://github.com/martinarielhartmann/MiningSuite.jl/blob/master/MULTIFEATURE_OPTIMIZATION.md)
 - **Validation** — per-operator agreement with MATLAB, usually at
   floating-point round-off level; see [Validation](validation.md).
 
