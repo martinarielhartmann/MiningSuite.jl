@@ -124,59 +124,304 @@ end
 # crosscor : normalised cross-correlation of a signal with itself (autocorrelation)
 # ---------------------------------------------------------------------------
 """
-    crosscor(x; maxt=Inf, scale=:coeff) -> (c, lags)
+    crosscor(x; maxt=Inf, scale=:coeff, hwr=false) -> (c, lags)
 
 Cross-correlation (sig.crosscor) of a single signal with itself, i.e. the
 autocorrelation. `maxt` limits the returned lag range (seconds); `scale`
-selects the normalisation (`:coeff` = normalised to 1 at lag 0, `:none` = raw).
+selects the normalisation (`:coeff` = normalised to 1 at lag 0, `:none` = raw);
+`hwr` applies half-wave rectification (maximum with zero) to the result.
 """
-function crosscor(x::Signal; maxt::Real = Inf, scale::Symbol = :coeff)
+function crosscor(x::Signal; maxt::Real = Inf, scale::Symbol = :coeff, hwr::Bool = false)
     c, lags = autocor(x.data, tmax = maxt, window = :none, gener = 2.0,
                       coeff = (scale == :coeff), sampling = 1 / x.sr)
+    if hwr
+        c = max.(c, 0.0)
+    end
     return c, lags
 end
 
 # ---------------------------------------------------------------------------
-# simmatrix : pairwise distance matrix between frames
+# simmatrix : pairwise distance / similarity matrix between frames
 # ---------------------------------------------------------------------------
 """
-    simmatrix(x; fsize=0.05, fhop=1.0, distance=:cosine) -> Matrix{Float64}
+    simmatrix(x; fsize=0.05, fhop=1.0, distance=:cosine, K=Inf,
+              view=:standard, half=false, dissimilar=false, simf="oneminus")
+              -> Matrix{Float64}
 
-Similarity/dissimilarity matrix (sig.simatrix): the pairwise `distance`
-between every pair of STFT frames (default: cosine distance, full matrix).
-Returns an (nframes × nframes) matrix.
+Core of `sig.simatrix`: the pairwise dissimilarity between STFT frames, with
+the MATLAB layout options:
+
+* `distance` — `:cosine` (default), `:euclidean`, `:cityblock`,
+  `:correlation`, `:chebychev`, `:hamming`, `:jaccard` or `:spearman`
+  (the `pdist` metrics).
+* `K` (`Width`) — `Inf` (full matrix, default) or a positive number; a finite
+  `K` keeps only a band of half-width `floor(K/2)` around the diagonal,
+  tapered with the second half of a Hanning window (Standard view).
+* `view` — `:standard` (full `l×l` matrix, default) or `:timelag`
+  (`(2l-1)×l`, or `lK×l`, NaN-paged offset matrix, row `hK` = lag 0).
+* `half` — keep the upper triangle only (Standard) / one side (TimeLag,
+  where it also reduces the width to `l` when `K=Inf`).
+* `dissimilar` — return the raw distance (`true`) or apply `simf` (`false`).
+* `simf` (`Similarity`) — `"oneminus"` (default, `1-d`), `"exponential"`
+  (`(exp(-d)-exp(-1))/(1-exp(-1))`), or any univariate `Function`.
+
+Returns the dissimilarity matrix when `dissimilar=true`, otherwise the
+similarity matrix after applying `simf`.
 """
 function simmatrix(x::Signal; fsize::Real = 0.05, fhop::Real = 1.0,
-                   distance::Symbol = :cosine, dissimilar::Bool = false)
+                   distance::Symbol = :cosine, K::Real = Inf,
+                   view::Symbol = :standard, half::Bool = false,
+                   dissimilar::Bool = false, simf = "oneminus")
     S, _ = stft(x, fsize = fsize, fhop = fhop)
-    l = size(S, 2)
-    # columns of S are the STFT frames;  (S' S)[i,j] = dot(frame_i, frame_j)
-    # and n[i] = ||frame_i||^2, so cosine similarity divides by sqrt(n n').
+    return _simmatrix_core(S; distance = distance, K = K, view = view,
+                           half = half, dissimilar = dissimilar, simf = simf)
+end
+
+"""
+    simmatrix(V; distance=:cosine, K=Inf, view=:standard, half=false,
+              dissimilar=false, simf="oneminus") -> Matrix{Float64}
+
+Matrix-level core: the columns of `V` are the frames. This mirrors MATLAB's
+ability to feed a `sig.Simatrix` back into `sig.simatrix` (re-application).
+"""
+simmatrix(V::AbstractMatrix; kwargs...) = _simmatrix_core(V; kwargs...)
+
+# -- internal core ------------------------------------------------------------
+
+function _simmatrix_core(V; distance::Symbol = :cosine, K::Real = Inf,
+                         view::Symbol = :standard, half::Bool = false,
+                         dissimilar::Bool = false, simf = "oneminus")
+    D = _simmatrix_distance(V, distance, K, view, half)
+    return _simmatrix_simf(D, dissimilar, simf)
+end
+
+"""Pairwise dissimilarity matrix between the columns of `V` (frames), laid
+out per `view`/`half`/`K`, mirroring the MATLAB `algo` routine."""
+function _simmatrix_distance(V, distance, K, view, half)
+    l = size(V, 2)
+    is_tl = (view == :timelag)
+    lK = isinf(K) ? Inf : 2 * floor(Int, K / 2) + 1
+    if isinf(lK) && !is_tl
+        # full matrix (the squareform/pdist path)
+        D = _simmatrix_full(V, distance)
+        if half
+            @inbounds for i in 1:l
+                for r in (i + 1):l
+                    D[r, i] = 0
+                end
+            end
+        end
+        return D
+    end
+    # manual path: finite-K Standard (banded) or any TimeLag.  For cosine the
+    # columns are pre-normalised (zero-norm columns are left as is), exactly
+    # like the MATLAB `manually = 1` branch.
+    Vm = (distance == :cosine) ? _simmatrix_normalize(V) : V
+    return is_tl ? _simmatrix_timelag(Vm, distance, lK, l, half) :
+                  _simmatrix_banded(Vm, distance, lK, l, half)
+end
+
+"""Full `l×l` distance matrix (K=Inf Standard view)."""
+function _simmatrix_full(V, distance)
+    l = size(V, 2)
     if distance == :cosine
-        n = vec(sum(abs2, S; dims = 1))
+        # Gram-matrix cosine (BLAS):  (S'S)[i,j] = dot(frame_i, frame_j) and
+        # n[i] = ||frame_i||², so similarity = S'S ./ sqrt(n n').
+        n = vec(sum(abs2, V; dims = 1))
         inv_n = 1.0 ./ sqrt.(n)
-        # Use matrix multiplication for Gram matrix computation (BLAS-based, like MATLAB pdist)
-        # S' * S computes all pairwise dot products efficiently via gemm
-        sim = S' * S
-        # Normalize all at once with broadcast
+        sim = V' * V
         sim .*= inv_n .* inv_n'
-        # self-similarity is 1 even for zero frames: MATLAB builds the
-        # distance via squareform, which forces the diagonal to 0 (the
-        # `oneminus` after-stage then gives 1).
+        # squareform forces the diagonal to 0 (the `oneminus` after-stage then
+        # gives 1); zero-norm pairs stay NaN, as in pdist.
         @inbounds for i in 1:l
             sim[i, i] = 1.0
         end
-        return dissimilar ? (1 .- sim) : sim
-    elseif distance == :euclidean
-        n = vec(sum(abs2, S; dims = 1))
-        # explicit broadcasting: `n' + n` (Adjoint + Vector) is not
-        # auto-broadcast in Julia and raises DimensionMismatch
-        d2 = (n .+ n') .- 2 .* (S' * S)
-        @. d2 = max(d2, 0)
-        d = sqrt.(d2)
-        return dissimilar ? d : 1 .- d
+        return 1 .- sim
     end
-    error("unknown distance: $distance")
+    # Generic symmetric loop for the remaining pdist metrics, including
+    # euclidean.  (The fast d²-`S'S` Gram trick matches MATLAB's euclidean
+    # `pdist` to only ~1e-8 via catastrophic cancellation for similar frames;
+    # the direct `norm(a-b)` below matches it to machine precision.)
+    D = zeros(l, l)
+    @inbounds for i in 1:l
+        for j in (i + 1):l
+            dij = _simdist_pair(V[:, i], V[:, j], distance)
+            D[i, j] = dij
+            D[j, i] = dij
+        end
+    end
+    return D
+end
+
+"""Distances from column `i` to columns `i..j` (inclusive); length `j-i+1`.
+Mirrors the MATLAB manual path (`cosine(vv(:,i), vv(:,i:ij))` or
+`squareform(pdist(vv(:,i:ij)', distance))(:,1)`)."""
+function _simmatrix_row(V, i, j, distance)
+    m = j - i + 1
+    d = Vector{Float64}(undef, m)
+    a = V[:, i]
+    if distance == :cosine
+        # columns are pre-normalised; a zero frame is left unnormalised and
+        # yields distance 1, as in the MATLAB manual path.
+        @inbounds for k in 1:m
+            d[k] = 1 - dot(a, V[:, i + k - 1])
+        end
+    else
+        @inbounds for k in 1:m
+            d[k] = _simdist_pair(a, V[:, i + k - 1], distance)
+        end
+    end
+    return d
+end
+
+"""TimeLag view: `(lK × l)` (or `(2l-1 × l)` / `(l × l)` when K=Inf) NaN-paged
+matrix, row `hK` = lag 0, matching the MATLAB `algo` TimeLag branch."""
+function _simmatrix_timelag(V, distance, lK, l, half)
+    lK = isinf(lK) ? (half ? l : 2 * l - 1) : lK
+    hK = cld(lK, 2)
+    D = fill(NaN, lK, l)
+    @inbounds for i in 1:l
+        ij = min(i + lK - 1, l)
+        ij == i && continue
+        dkij = _simmatrix_row(V, i, ij, distance)
+        if half
+            for j in 1:length(dkij)
+                D[j, i + j - 1] = dkij[j]
+            end
+        else
+            for j in 0:(ij - i)
+                if hK - j > 0
+                    D[hK - j, i] = dkij[j + 1]
+                end
+                if hK + j <= lK
+                    D[hK + j, i + j] = dkij[j + 1]
+                end
+            end
+        end
+    end
+    return D
+end
+
+"""Finite-K Standard view: a Hanning-tapered band of half-width `hK-1`
+around the diagonal (the MATLAB branch, with its undefined-`g` typo fixed)."""
+function _simmatrix_banded(V, distance, lK, l, half)
+    hK = cld(lK, 2)
+    win = _matlab_hann2ndhalf(lK)
+    D = zeros(l, l)
+    @inbounds for i in 1:l
+        j = min(i + hK - 1, l)
+        j == i && continue
+        dkij = _simmatrix_row(V, i, j, distance)
+        wd = dkij .* win[1:length(dkij)]
+        D[i, i:j] = wd
+        if !half
+            D[i:j, i] = wd
+        end
+    end
+    return D
+end
+
+"""Pre-normalise the columns (unit norm), leaving zero-norm columns as is —
+the MATLAB manual-path cosine preparation."""
+function _simmatrix_normalize(V)
+    W = copy(V)
+    @inbounds for i in axes(W, 2)
+        nm = _nrm(W[:, i])
+        if !isnan(nm) && nm != 0
+            W[:, i] ./= nm
+        end
+    end
+    return W
+end
+
+"""Second half (from the centre) of MATLAB R2026a's `hanning(lK)` —
+`0.5 - 0.5*cos(2π·j/(lK+1))` for `j = hK..lK`.  Length `hK`; `win[1] = 1`."""
+function _matlab_hann2ndhalf(lK)
+    hK = cld(lK, 2)
+    win = Vector{Float64}(undef, hK)
+    @inbounds for k in 1:hK
+        win[k] = 0.5 - 0.5 * cos(2pi * (hK + k - 1) / (lK + 1))
+    end
+    return win
+end
+
+"""`pdist`-compatible distance between two frame vectors (columns).  Matches
+MATLAB `pdist` semantics, including `NaN` for degenerate inputs."""
+function _simdist_pair(a, b, metric)
+    if metric == :cosine
+        na = _nrm(a)
+        nb = _nrm(b)
+        (na == 0 || nb == 0) && return 1.0
+        return 1 - dot(a, b) / (na * nb)
+    elseif metric == :euclidean
+        return _nrm(a .- b)
+    elseif metric == :cityblock
+        return sum(abs, a .- b)
+    elseif metric == :chebychev
+        return maximum(abs, a .- b)
+    elseif metric == :correlation
+        return 1 - _sim_pearson(a, b)
+    elseif metric == :hamming
+        return mean(a .!= b)
+    elseif metric == :jaccard
+        den = sum((a .!= 0) .| (b .!= 0))
+        den == 0 && return NaN
+        return 1 - sum(a .* b) / den
+    elseif metric == :spearman
+        return 1 - _sim_pearson(_rankavg(a), _rankavg(b))
+    end
+    error("simmatrix: unknown distance '$(metric)'")
+end
+
+"""Pearson correlation of `a` and `b` (`NaN` if either is constant)."""
+function _sim_pearson(a, b)
+    am = a .- mean(a)
+    bm = b .- mean(b)
+    den = sqrt(sum(abs2, am) * sum(abs2, bm))
+    den == 0 && return NaN
+    return dot(am, bm) / den
+end
+
+"""1-based ranks of `a`, ties given the mean of their ordinal ranks
+(MATLAB `rank` convention, used by `pdist`'s spearman)."""
+function _rankavg(a)
+    n = length(a)
+    order = sortperm(a)
+    r = Vector{Float64}(undef, n)
+    i = 1
+    while i <= n
+        j = i
+        while j < n && a[order[j + 1]] == a[order[i]]
+            j += 1
+        end
+        avg = (i + j) / 2
+        @inbounds for k in i:j
+            r[order[k]] = avg
+        end
+        i = j + 1
+    end
+    return r
+end
+
+"""The `after` stage: raw distance (`dissimilar`) or the element-wise
+similarity function `simf` applied to the distance."""
+function _simmatrix_simf(D, dissimilar, simf)
+    dissimilar && return D
+    if simf isa Function
+        return simf.(D)
+    end
+    name = lowercase(string(simf))
+    if name == "similarity"
+        name = "oneminus"
+    end
+    if name == "oneminus"
+        return 1 .- D
+    elseif name == "exponential"
+        e1 = exp(-1.0)
+        return (exp.(.-D) .- e1) ./ (1 - e1)
+    end
+    error("simmatrix: unknown Similarity function '$(simf)' " *
+          "(supported: 'oneminus', 'exponential', or a Function)")
 end
 
 _nrm(a) = sqrt(sum(a .^ 2))

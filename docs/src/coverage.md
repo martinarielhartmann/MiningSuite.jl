@@ -25,7 +25,7 @@ MATLAB R2026a is in `AUDIT.md` at the repository root.
 | `simmatrix` | fsize, fhop, distance, dissimilar | 8 | 🟡 core |
 | `events` / `aud_events` | method, fsize, fhop, power, contrast, threshold, valleys, single | 12 / 14 | ✅ 8/12 + 6/14 — every functional option (the rest are non-functional in R2026a) |
 | `novelty` | fsize, fhop, distance | 8 | 🟡 core |
-| `crosscor` | maxt, scale | 3 | 🟡 (hwr missing) |
+| `crosscor` | maxt, scale, hwr | 3 | ✅ |
 | `pitch` | fmin, fmax, contrast, threshold, gener | 29 | 🟡 5/29 core (R2026a-validated; the rest are method variants or non-functional in R2026a) |
 | `tempo` (aud/mus) | mi, ma, enh, reso, contrast, threshold, fsize, fhop | 38 | 🟡 8/38 core (R2026a-validated; the rest are feature-extraction options) |
 | `pulseclarity` (aud/mus) | Method, Filterbank, FilterbankType, Mu, HalfwaveDiff, Lambda, Smooth, Enhanced, Min/Max, + `Resonance` (mus) | 21 (+1) | ✅ full port (R2026a-validated `MaxAutocor` pipeline; only the non-functional `Model`/`Stratg`/peak-detection options remain locked to MATLAB defaults) |
