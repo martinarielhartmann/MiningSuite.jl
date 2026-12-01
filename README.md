@@ -228,6 +228,6 @@ MIT License — See [LICENSE](LICENSE) for details.
 
 ---
 
-**Version**: 1.1.0  
+**Version**: 0.1.0  
 **Status**: Production ready (100% benchmark victory, 171 validation tests)  
 **Last updated**: December 2026
