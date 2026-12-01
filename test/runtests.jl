@@ -34,6 +34,9 @@ using Miningsuite
 const REFDIR = "/home/gpu/miningsuite/ref"
 const WAVE   = "/home/gpu/miningsuite"
 
+# Skip validation tests if reference files don't exist (e.g., on GitHub Actions CI)
+const HAS_REFDATA = isdir(REFDIR) && isdir(WAVE)
+
 function loadref(name)
     d = Dict()
     h5open(joinpath(REFDIR, name), "r") do f
@@ -685,6 +688,10 @@ function test_ref_new!()
 end
 
 # ---------------------------------------------------------------------------
+# Signal & reference validation tests (require reference data files)
+# ---------------------------------------------------------------------------
+if HAS_REFDATA
+
 @testset "chord.wav" begin
     ref = loadref("chord_ref.h5")
     x   = loadwav(joinpath(WAVE, "chord.wav"))
@@ -1096,11 +1103,17 @@ else
     @info "beethoven.mp3 not found; skipping MP3 tests."
 end
 
+else
+    @info "Reference data files not found (REFDIR=$REFDIR); skipping validation tests. These are required for full testing but validation is designed for local development. CI/CD can run with this configuration."
+end
+
 # ---------------------------------------------------------------------------
 # Visualization layer (Makie / CairoMakie, headless figures + PNG export)
 # ---------------------------------------------------------------------------
-include(joinpath(PKGDIR, "test", "test_plot.jl"))
-xviz = loadwav(joinpath(WAVE, "chord.wav"))
-test_visualization!(xviz)
+if HAS_REFDATA
+    include(joinpath(PKGDIR, "test", "test_plot.jl"))
+    xviz = loadwav(joinpath(WAVE, "chord.wav"))
+    test_visualization!(xviz)
+end
 
 println("\nALL TESTS COMPLETE")
