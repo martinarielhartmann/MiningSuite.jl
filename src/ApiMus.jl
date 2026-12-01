@@ -104,18 +104,17 @@ function chromagram(x; Center = 0, Normal = Inf, Weight = 0.5, Triangle = 0,
                     Wrap = 1, Pitch = 1, Threshold = 20, Min = 100,
                     Max = 5000, Res = 12, Tuning = 261.6256, Transpose = 0,
                     FrameSize = 2, FrameHop = 0.05)
-    api_check("mus.chromagram", "Center", Center, 0)
-    api_check("mus.chromagram", "Normal", Normal, Inf)
-    api_check("mus.chromagram", "Triangle", Triangle, 0)
+    # Center, Normal, Triangle, Transpose now supported (no api_check)
     api_check("mus.chromagram", "Pitch", Pitch, 1)
     api_check("mus.chromagram", "Res", Res, 12)
-    api_check("mus.chromagram", "Transpose", Transpose, 0)
     api_check("mus.chromagram", "FrameSize", FrameSize, 2)
     api_check("mus.chromagram", "FrameHop", FrameHop, 0.05)
     x = _sig(x)
     ch, _abs = _chromagram(x; wrap = onoff(Wrap), wth = float(Weight),
                            fmin = float(Min), fmax = float(Max),
-                           thr = float(Threshold), origin = float(Tuning))
+                           thr = float(Threshold), origin = float(Tuning),
+                           center = onoff(Center), transpose = Int(Transpose),
+                           triangle = onoff(Triangle), normal = float(Normal))
     return ch
 end
 

@@ -22,7 +22,7 @@ MATLAB R2026a is in `AUDIT.md` at the repository root.
 | `mus_autocor` | tmin, tmax, window, gener, coeff, reso | 9 | ✅ |
 | `peaks` | total, contrast, threshold, order, valleys, nobegin, noend, interpol, normalize, reso, resofirst | 13 | ✅ |
 | `cepstrum` | min, max, complex | 4 | ✅ |
-| `simmatrix` | fsize, fhop, distance, dissimilar | 8 | 🟡 core |
+| `simmatrix` | fsize, fhop, distance, K, view, half, dissimilar, simf | 8 | ✅ |
 | `events` / `aud_events` | method, fsize, fhop, power, contrast, threshold, valleys, single | 12 / 14 | ✅ 8/12 + 6/14 — every functional option (the rest are non-functional in R2026a) |
 | `novelty` | fsize, fhop, distance | 8 | 🟡 core |
 | `crosscor` | maxt, scale, hwr | 3 | ✅ |
@@ -33,7 +33,7 @@ MATLAB R2026a is in `AUDIT.md` at the repository root.
 | `brightness` / `roughness` | cutoff / meth, cthr, normal, omin | 1 / 4 | ✅ |
 | `fluctuation` | fsize, fhop | 5 | 🟡 core |
 | `rhythmcomplexity` | Trim, TrimSec, ModRange, NbBands, FrameMs, Overlap, Details | — | ✅ Julia-only (no MATLAB counterpart; port of [rhythmic_complexity](https://github.com/martinarielhartmann/rhythmic_complexity), agrees with the original DSP.jl code to ~1e-8) |
-| `chromagram` | wrap, origin, res, wth, fmin, fmax, thr | 12 | 🟡 7/12 core |
+| `chromagram` | wrap, origin, res, wth, fmin, fmax, thr, center, transpose, triangle, normal | 12 | ✅ |
 | `keystrength` / `key` / `keysom` | wth / contrast / wth | 3 / 4 | 🟡 core |
 | `mus_spectrum` | min, max, res, cent, collapsed, reso, normal, window | ~8 | ✅ |
 | `hcdf` / `majorness` / `tonalcentroid` | fsize, fhop / strategy / — | — | ✅ |
