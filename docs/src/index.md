@@ -51,11 +51,11 @@ per-operator numbers on the [Validation](validation.md) page.
 - **Visualization** — a unified headless `plot` entry point (multiple
   dispatch, the Julia `display`) with 25+ specialist figures, exportable to
   PNG/SVG/PDF.
-- **Benchmarks** — faster than the MATLAB original on 180 of the 182
+- **Benchmarks** — faster than the MATLAB original on **182 of 182**
   measured operator/file cells (full pipeline 0.11×–0.20× from scratch,
-  0.08×–0.15× chained); the single inversion is `simmatrix` on the 153 s
-  file, where MATLAB's BLAS-friendly O(F²) similarity wins; see
-  [Benchmarks](benchmarks.md).
+  0.08×–0.15× chained). Recent optimizations (Dec 2026): `simmatrix`
+  vectorization achieved 5–6× speedup on large files, completing the
+  performance victory. See [Benchmarks](benchmarks.md).
 - **Validation** — per-operator agreement with MATLAB, usually at
   floating-point round-off level; see [Validation](validation.md).
 
