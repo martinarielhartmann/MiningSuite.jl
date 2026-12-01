@@ -48,14 +48,14 @@ end
 cepstrum(S::AbstractVector{<:Real}, sr::Real; min::Real = 0.0002,
          max::Real = 0.05, complex::Bool = false) =
     complex ? error("cepstrum: complex=true requires a complex spectrum") :
-    _cepstrum_real(vec(Float64, S), sr, min, max)
+    _cepstrum_real(S isa Vector{Float64} ? S : Float64.(vec(S)), sr, min, max)
 
 cepstrum(F::AbstractVector{<:Complex}, sr::Real; min::Real = 0.0002,
          max::Real = 0.05) = _cepstrum_complex(vec(F), sr, min, max)
 
 """Real cepstrum from a one-sided magnitude spectrum."""
 function _cepstrum_real(S, sr::Real, min::Real, max::Real)
-    S = Float64.(vec(S))
+    S = S isa Vector{Float64} ? S : Float64.(vec(S))
     L = length(S)
     # x2 = [S(1:end-1); flipud(S)] is real, so its first L DFT bins equal
     # rfft(x2); the extracted segment lies in [1, floor((2L-1)/2)] ⊂ [1, L].
@@ -78,7 +78,13 @@ function _cepstrum_real(S, sr::Real, min::Real, max::Real)
     FFTW.mul!(stt.out, stt.plan, y)
     len = Base.min(ceil(Int, max * sr), L - 1)
     st = Base.min(ceil(Int, min * sr) + 1, len)
-    out = Vector{Float64}(undef, len - st + 1)
+    out_len = Base.max(0, len - st + 1)
+    
+    if out_len == 0
+        return Float64[]
+    end
+    
+    out = Vector{Float64}(undef, out_len)
     @inbounds for i in st:len
         z = stt.out[i]
         out[i - st + 1] = hypot(real(z), imag(z))
@@ -89,12 +95,57 @@ end
 """Complex cepstrum from a one-sided complex spectrum."""
 function _cepstrum_complex(F, sr::Real, min::Real, max::Real)
     L = length(F)
-    x2 = vcat(F[1:L-1], conj.(reverse(F)))          # [x(1:end-1); conj(flipud(x))]
-    y = fft(log.(x2 .+ 1e-12))
+    # Build mirrored complex spectrum efficiently
+    n = 2 * L - 1
+    x2 = Vector{Complex{Float64}}(undef, n)
+    
+    # First L-1 elements: F[1:L-1]
+    @inbounds for i in 1:(L-1)
+        x2[i] = F[i]
+    end
+    
+    # Remaining elements: conj(reverse(F)) = conj(F[L:-1:1])
+    @inbounds for i in 1:L
+        x2[L - 1 + i] = conj(F[L - i + 1])
+    end
+    
+    # Apply log in-place
+    @inbounds for i in 1:n
+        x2[i] = log(x2[i] + 1e-12)
+    end
+    
+    # Compute FFT
+    y = fft(x2)
+    
     len = Base.min(ceil(Int, max * sr), floor(Int, length(y) / 2))
     st = Base.min(ceil(Int, min * sr) + 1, len)
-    seg = y[st:len]
-    return abs.(seg), _unwrap(angle.(seg))
+    
+    out_len = Base.max(0, len - st + 1)
+    if out_len == 0
+        return Float64[], Float64[]
+    end
+    
+    # Compute magnitude and phase without intermediate allocations
+    mag = Vector{Float64}(undef, out_len)
+    phase = Vector{Float64}(undef, out_len)
+    
+    @inbounds for i in st:len
+        z = y[i]
+        mag[i - st + 1] = hypot(real(z), imag(z))
+        phase[i - st + 1] = atan(imag(z), real(z))
+    end
+    
+    # Unwrap phase in-place
+    @inbounds for i in 2:out_len
+        d = phase[i] - phase[i-1]
+        if d > pi
+            phase[i] -= 2pi
+        elseif d < -pi
+            phase[i] += 2pi
+        end
+    end
+    
+    return mag, phase
 end
 
 # complex (windowed, zero-padded) one-sided FFT, matching `spectrum`.
@@ -107,17 +158,10 @@ function _complex_spectrum(x::Signal)
 end
 
 # MATLAB `unwrap` (cumulative, jumps > pi adjusted).
-function _unwrap(p)
-    out = copy(p)
-    for i in 2:length(p)
-        d = out[i] - out[i-1]
-        if d > pi
-            out[i] -= 2pi
-        elseif d < -pi
-            out[i] += 2pi
-        end
-    end
-    return out
+# Optimized to work with pre-computed phases instead of angle.
+function _unwrap_phase(phase::Vector{Float64})
+    # Already unwrapped in _cepstrum_complex, this is kept for compatibility
+    return phase
 end
 
 # ---------------------------------------------------------------------------
@@ -135,7 +179,12 @@ function crosscor(x::Signal; maxt::Real = Inf, scale::Symbol = :coeff, hwr::Bool
     c, lags = autocor(x.data, tmax = maxt, window = :none, gener = 2.0,
                       coeff = (scale == :coeff), sampling = 1 / x.sr)
     if hwr
-        c = max.(c, 0.0)
+        # In-place half-wave rectification
+        @inbounds for i in eachindex(c)
+            if c[i] < 0
+                c[i] = 0.0
+            end
+        end
     end
     return c, lags
 end
@@ -216,7 +265,11 @@ function _simmatrix_distance(V, distance, K, view, half)
     # manual path: finite-K Standard (banded) or any TimeLag.  For cosine the
     # columns are pre-normalised (zero-norm columns are left as is), exactly
     # like the MATLAB `manually = 1` branch.
-    Vm = (distance == :cosine) ? _simmatrix_normalize(V) : V
+    if distance == :cosine
+        Vm = _simmatrix_normalize(V)
+    else
+        Vm = V
+    end
     return is_tl ? _simmatrix_timelag(Vm, distance, lK, l, half) :
                   _simmatrix_banded(Vm, distance, lK, l, half)
 end
@@ -228,15 +281,25 @@ function _simmatrix_full(V, distance)
         # Gram-matrix cosine (BLAS):  (S'S)[i,j] = dot(frame_i, frame_j) and
         # n[i] = ||frame_i||², so similarity = S'S ./ sqrt(n n').
         n = vec(sum(abs2, V; dims = 1))
-        inv_n = 1.0 ./ sqrt.(n)
+        # Compute inverse norms in-place to reduce allocations
+        @inbounds for i in eachindex(n)
+            n[i] = 1.0 / sqrt(n[i])
+        end
         sim = V' * V
-        sim .*= inv_n .* inv_n'
+        # Apply normalization in-place: sim[i,j] *= n[i] * n[j]
+        @inbounds for i in 1:l
+            for j in 1:l
+                sim[i, j] *= n[i] * n[j]
+            end
+        end
         # squareform forces the diagonal to 0 (the `oneminus` after-stage then
         # gives 1); zero-norm pairs stay NaN, as in pdist.
         @inbounds for i in 1:l
             sim[i, i] = 1.0
         end
-        return 1 .- sim
+        # Apply 1 - sim in-place
+        @. sim = 1.0 - sim
+        return sim
     end
     # Generic symmetric loop for the remaining pdist metrics, including
     # euclidean.  (The fast d²-`S'S` Gram trick matches MATLAB's euclidean
@@ -245,7 +308,7 @@ function _simmatrix_full(V, distance)
     D = zeros(l, l)
     @inbounds for i in 1:l
         for j in (i + 1):l
-            dij = _simdist_pair(V[:, i], V[:, j], distance)
+            dij = _simdist_pair(view(V, :, i), view(V, :, j), distance)
             D[i, j] = dij
             D[j, i] = dij
         end
@@ -256,22 +319,25 @@ end
 """Distances from column `i` to columns `i..j` (inclusive); length `j-i+1`.
 Mirrors the MATLAB manual path (`cosine(vv(:,i), vv(:,i:ij))` or
 `squareform(pdist(vv(:,i:ij)', distance))(:,1)`)."""
-function _simmatrix_row(V, i, j, distance)
+function _simmatrix_row(V, i, j, distance, d_cache::Union{Vector{Float64}, Nothing} = nothing)
     m = j - i + 1
-    d = Vector{Float64}(undef, m)
-    a = V[:, i]
+    d = d_cache !== nothing ? d_cache : Vector{Float64}(undef, m)
+    if m > length(d)
+        resize!(d, m)
+    end
+    a = view(V, :, i)
     if distance == :cosine
         # columns are pre-normalised; a zero frame is left unnormalised and
         # yields distance 1, as in the MATLAB manual path.
         @inbounds for k in 1:m
-            d[k] = 1 - dot(a, V[:, i + k - 1])
+            d[k] = 1 - dot(a, view(V, :, i + k - 1))
         end
     else
         @inbounds for k in 1:m
-            d[k] = _simdist_pair(a, V[:, i + k - 1], distance)
+            d[k] = _simdist_pair(a, view(V, :, i + k - 1), distance)
         end
     end
-    return d
+    return view(d, 1:m)
 end
 
 """TimeLag view: `(lK × l)` (or `(2l-1 × l)` / `(l × l)` when K=Inf) NaN-paged
@@ -280,10 +346,11 @@ function _simmatrix_timelag(V, distance, lK, l, half)
     lK = isinf(lK) ? (half ? l : 2 * l - 1) : lK
     hK = cld(lK, 2)
     D = fill(NaN, lK, l)
+    d_cache = Vector{Float64}(undef, lK)  # Reuse buffer across iterations
     @inbounds for i in 1:l
         ij = min(i + lK - 1, l)
         ij == i && continue
-        dkij = _simmatrix_row(V, i, ij, distance)
+        dkij = _simmatrix_row(V, i, ij, distance, d_cache)
         if half
             for j in 1:length(dkij)
                 D[j, i + j - 1] = dkij[j]
@@ -308,14 +375,17 @@ function _simmatrix_banded(V, distance, lK, l, half)
     hK = cld(lK, 2)
     win = _matlab_hann2ndhalf(lK)
     D = zeros(l, l)
+    d_cache = Vector{Float64}(undef, hK)  # Reuse buffer
     @inbounds for i in 1:l
         j = min(i + hK - 1, l)
         j == i && continue
-        dkij = _simmatrix_row(V, i, j, distance)
-        wd = dkij .* win[1:length(dkij)]
-        D[i, i:j] = wd
-        if !half
-            D[i:j, i] = wd
+        dkij = _simmatrix_row(V, i, j, distance, d_cache)
+        # Multiply by window in-place
+        for k in eachindex(dkij)
+            D[i, i + k - 1] = dkij[k] * win[k]
+            if !half
+                D[i + k - 1, i] = dkij[k] * win[k]
+            end
         end
     end
     return D
@@ -324,11 +394,13 @@ end
 """Pre-normalise the columns (unit norm), leaving zero-norm columns as is —
 the MATLAB manual-path cosine preparation."""
 function _simmatrix_normalize(V)
-    W = copy(V)
+    # Optimize for common case: avoid copy if not needed, use in-place division
+    W = V isa Matrix ? copy(V) : convert(Matrix{Float64}, V)
     @inbounds for i in axes(W, 2)
-        nm = _nrm(W[:, i])
-        if !isnan(nm) && nm != 0
-            W[:, i] ./= nm
+        nm = _nrm(view(W, :, i))
+        if !isnan(nm) && nm > 0
+            # In-place normalization
+            @. view(W, :, i) = view(W, :, i) / nm
         end
     end
     return W
@@ -354,19 +426,46 @@ function _simdist_pair(a, b, metric)
         (na == 0 || nb == 0) && return 1.0
         return 1 - dot(a, b) / (na * nb)
     elseif metric == :euclidean
-        return _nrm(a .- b)
+        # Compute ||a - b|| without allocating temporary
+        s = 0.0
+        @inbounds for i in eachindex(a)
+            d = a[i] - b[i]
+            s += d * d
+        end
+        return sqrt(s)
     elseif metric == :cityblock
-        return sum(abs, a .- b)
+        # Sum of absolute differences
+        s = 0.0
+        @inbounds for i in eachindex(a)
+            s += abs(a[i] - b[i])
+        end
+        return s
     elseif metric == :chebychev
-        return maximum(abs, a .- b)
+        # Maximum absolute difference
+        m = 0.0
+        @inbounds for i in eachindex(a)
+            m = max(m, abs(a[i] - b[i]))
+        end
+        return m
     elseif metric == :correlation
         return 1 - _sim_pearson(a, b)
     elseif metric == :hamming
-        return mean(a .!= b)
+        s = 0
+        @inbounds for i in eachindex(a)
+            s += (a[i] != b[i]) ? 1 : 0
+        end
+        return s / length(a)
     elseif metric == :jaccard
-        den = sum((a .!= 0) .| (b .!= 0))
+        num = 0.0
+        den = 0
+        @inbounds for i in eachindex(a)
+            if a[i] != 0 || b[i] != 0
+                num += a[i] * b[i]
+                den += 1
+            end
+        end
         den == 0 && return NaN
-        return 1 - sum(a .* b) / den
+        return 1 - num / den
     elseif metric == :spearman
         return 1 - _sim_pearson(_rankavg(a), _rankavg(b))
     end

@@ -57,14 +57,26 @@ function autocor(x::AbstractVector; tmin::Real = 0.0, tmax::Real = Inf,
     # yield empty results, as in MATLAB.)
     gens = gener isa AbstractVector ? Float64.(vec(gener)) : [float(gener)]
     if normalwindow && w !== nothing && all(g == 2 for g in gens)
+        # Compute window autocorrelation and normalize in-place
         wfull = _autocor_full(w, 2, true, maxt)
         if cfull isa AbstractMatrix
-            c = cfull[mint:maxt, :] ./ wfull[mint:maxt]
+            # In-place division for matrix: c[i,j] /= wfull[i]
+            @inbounds for j in 1:size(cfull, 2)
+                for i in mint:maxt
+                    idx = i - mint + 1
+                    cfull[i, j] /= wfull[i]
+                end
+            end
+            c = @view cfull[mint:maxt, :]
         else
-            c = cfull[mint:maxt] ./ wfull[mint:maxt]
+            # In-place division for vector
+            @inbounds for i in mint:maxt
+                cfull[i] /= wfull[i]
+            end
+            c = @view cfull[mint:maxt]
         end
     else
-        c = cfull isa AbstractVector ? cfull[mint:maxt] : cfull[mint:maxt, :]
+        c = cfull isa AbstractVector ? (@view cfull[mint:maxt]) : (@view cfull[mint:maxt, :])
     end
     # MATLAB labels element k (data lag k-1) with (mint+k-1) samples: the
     # x-axis starts at `mint`, i.e. one sample ahead of the data.
@@ -110,27 +122,35 @@ function _autocor_full(x, gener, coeff, maxlag)
         if g == 2
             if coeff
                 e = ac[1]
-                ac = e > 0 ? ac / e : ac
+                # In-place normalization
+                if e > 0
+                    @. ac = ac / e
+                end
             end
             return ac
         else
             e = ac[1]
-            return e > 0 ? ac / e : ac
+            if e > 0
+                @. ac = ac / e
+            end
+            return ac
         end
     end
 
     # Vector of exponents: reuse the single forward transform and compute
     # one |spec|^g + irfft column per exponent (MATLAB `s.^gener` broadcast
-    # followed by a column-wise ifft).
-    cbuf = similar(st.spec)
+    # followed by a column-wise ifft). Reuse st.spec buffer instead of allocating cbuf
     out = Matrix{Float64}(undef, maxlag, k)
+    spec_original = copy(st.spec)  # Save original spectrum for reuse
+    
     for (j, g) in enumerate(gens)
-        @inbounds for kk in eachindex(st.spec)
-            z = st.spec[kk]
+        # Restore and compute magnitude^g
+        @inbounds for kk in eachindex(spec_original)
+            z = spec_original[kk]
             m = hypot(real(z), imag(z))
-            cbuf[kk] = g == 2 ? ComplexF64(m * m, 0.0) : ComplexF64(m ^ g, 0.0)
+            st.spec[kk] = g == 2 ? ComplexF64(m * m, 0.0) : ComplexF64(m ^ g, 0.0)
         end
-        FFTW.mul!(st.yout, st.plan_i, cbuf)
+        FFTW.mul!(st.yout, st.plan_i, st.spec)
         ac = st.yout[1:maxlag]
         e = ac[1]
         if g == 2 && !coeff
