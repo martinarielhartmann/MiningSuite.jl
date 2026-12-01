@@ -34,7 +34,7 @@ MATLAB R2026a is in `AUDIT.md` at the repository root.
 | `fluctuation` | fsize, fhop, MinRes, Max, Band | 5 | ✅ |
 | `rhythmcomplexity` | Trim, TrimSec, ModRange, NbBands, FrameMs, Overlap, Details | — | ✅ Julia-only (no MATLAB counterpart; port of [rhythmic_complexity](https://github.com/martinarielhartmann/rhythmic_complexity), agrees with the original DSP.jl code to ~1e-8) |
 | `chromagram` | wrap, origin, res, wth, fmin, fmax, thr, center, transpose, triangle, normal | 12 | ✅ |
-| `keystrength` / `key` / `keysom` | wth / contrast / wth | 3 / 4 | 🟡 core |
+| `keystrength` / `key` / `keysom` | wth, triangle, transpose / contrast, wth, triangle / wth, triangle, transpose | 3 / 4 / 3 | ✅ |
 | `mus_spectrum` | min, max, res, cent, collapsed, reso, normal, window | ~8 | ✅ |
 | `hcdf` / `majorness` / `tonalcentroid` | fsize, fhop / strategy / — | — | ✅ |
 | `mus_pitch` (Sequence) | inter, sampling | 2 | ✅ |

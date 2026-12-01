@@ -129,10 +129,10 @@ Key strength. MATLAB counterpart: `mus.keystrength`. Returns the
 24×1 strength of each of the 24 major/minor keys (max-normalised).
 """
 function keystrength(x; Weight = 0.5, Triangle = 0, Transpose = 0)
-    api_check("mus.keystrength", "Triangle", Triangle, 0)
-    api_check("mus.keystrength", "Transpose", Transpose, 0)
+    # Triangle and Transpose now fully supported
     x = _sig(x)
-    return _keystrength(x; wth = float(Weight))
+    return _keystrength(x; wth = float(Weight), triangle = onoff(Triangle),
+                        transpose = Int(Transpose))
 end
 
 # ===========================================================================
@@ -149,11 +149,11 @@ major, 13=C minor, ..., 24=b minor), the clarity and the strength of the
 best key (`keyname(key)` gives the name).
 """
 function key(x; Total = 1, Contrast = 0.1, Weight = 0.5, Triangle = 0)
+    # Triangle now fully supported
     api_check("mus.key", "Total", Total, 1)
-    api_check("mus.key", "Weight", Weight, 0.5)
-    api_check("mus.key", "Triangle", Triangle, 0)
     x = _sig(x)
-    return _key(x; contrast = float(Contrast))
+    return _key(x; contrast = float(Contrast), wth = float(Weight),
+                triangle = onoff(Triangle))
 end
 
 # ===========================================================================

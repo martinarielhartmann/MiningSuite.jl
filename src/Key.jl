@@ -41,13 +41,21 @@ function keysom_weights()
 end
 
 """
-    keystrength(x; wth=0.5) -> ks
+    keystrength(x; wth=0.5, triangle=false, transpose=0, center=false) -> ks
 
 Keystrength: the 24 Pearson correlations between the L1-normalised wrapped
 chromagram and the Gomez & Widmer key profiles. Returns a 24-vector.
+
+Parameters:
+* `wth` — weight parameter for chromagram windowing
+* `triangle` — use triangular window (Boolean)
+* `transpose` — shift pitch by N semitones (Integer)
+* `center` — center around C (Boolean)
 """
-function keystrength(x::Signal; wth::Real = 0.5)
-    chroma = chromagram_l1(x; wth = wth)          # 12
+function keystrength(x::Signal; wth::Real = 0.5, triangle::Bool = false,
+                     transpose::Int = 0, center::Bool = false)
+    chroma = chromagram_l1(x; wth = wth, triangle = triangle,
+                           transpose = transpose, center = center)  # 12
     G = gomezprofs()                               # 24 × 12
     ks = zeros(24)
     for k in 1:24
@@ -72,14 +80,15 @@ function _pearson(a, b)
 end
 
 """
-    key(x; contrast=0.1) -> (key, clarity, keystrength)
+    key(x; contrast=0.1, wth=0.5, triangle=false, transpose=0, center=false) -> (key, clarity, keystrength)
 
 Estimate the musical key: pick the strongest keystrength peak (MiningSuite
 `sig.peaks(..., 'Total',1,'Contrast',0.1)`). Returns the key index (1..24;
 see `PITCH_NAMES`), its clarity (correlation) and the full keystrength.
 """
-function key(x::Signal; contrast::Real = 0.1)
-    ks = keystrength(x)
+function key(x::Signal; contrast::Real = 0.1, wth::Real = 0.5, 
+             triangle::Bool = false, transpose::Int = 0, center::Bool = false)
+    ks = keystrength(x; wth = wth, triangle = triangle, transpose = transpose, center = center)
     r = peaks(ks; xaxis = 1:24, total = 1, contrast = contrast,
               order = :amplitude, interpol = false)
     if isempty(r.index)
@@ -96,7 +105,7 @@ keyname(k::Integer) = PITCH_NAMES[k]
 # --- KeySOM ----------------------------------------------------------------
 
 """
-    keysom(x; wth=0.5) -> z
+    keysom(x; wth=0.5, triangle=false, transpose=0, center=false) -> z
 
 Key estimation with the KeySOM self-organising map (port of `mus.keysom`).
 For each of the 24 keys and 36 SOM neurons, compute the Pearson correlation
@@ -104,8 +113,10 @@ between the (L1-normalised) chromagram and the corresponding SOM weight. Returns
 the 24 × 36 activation matrix `z` (`z[key, neuron]`), matching the MATLAB
 `Ydata` (24 × nframes × 36) for a whole-signal (single-frame) input.
 """
-function keysom(x::Signal; wth::Real = 0.5)
-    chroma = chromagram_l1(x; wth = wth)   # 12, L1-normalised (mus.chromagram 'Normal')
+function keysom(x::Signal; wth::Real = 0.5, triangle::Bool = false,
+                transpose::Int = 0, center::Bool = false)
+    chroma = chromagram_l1(x; wth = wth, triangle = triangle,
+                           transpose = transpose, center = center)   # 12, L1-normalised
     W = keysom_weights()                   # 12 × 36 × 24
     z = zeros(24, 36)
     for ll in 1:24

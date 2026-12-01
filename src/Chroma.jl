@@ -143,8 +143,10 @@ end
 chroma_absolute(x; kw...) = chromagram(x; wrap = false, kw...)
 
 """L1-normalised wrapped chromagram (used by [`keystrength`](@ref))."""
-function chromagram_l1(x::Signal; wth::Real = 0.5)
-    out, _ = _chroma_raw(x; wrap = true, wth = wth)
+function chromagram_l1(x::Signal; wth::Real = 0.5, triangle::Bool = false, 
+                        transpose::Int = 0, center::Bool = false, normal::Real = Inf)
+    out, _ = _chroma_raw(x; wrap = true, wth = wth, triangle = triangle,
+                         transpose = transpose, center = center, normal = normal)
     out ./= (sum(abs.(out)) + 1e-6)
     return out
 end
