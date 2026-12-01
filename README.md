@@ -29,7 +29,7 @@ The [docs site](https://martinarielhartmann.github.io/MiningSuite.jl) includes:
 
 ## ⚡ Performance
 
-**Latest Optimization Campaign (Dec 2024)**: Achieved unprecedented speedups through systematic memory allocation reduction and computational efficiency improvements.
+**Latest Optimization Campaign (Dec 2026)**: Achieved unprecedented speedups through systematic memory allocation reduction and computational efficiency improvements.
 
 | Function | Speedup | Memory Reduction | Status |
 |----------|---------|------------------|--------|

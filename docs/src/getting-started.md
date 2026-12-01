@@ -2,7 +2,7 @@
 
 ## Performance Highlights
 
-Miningsuite.jl is **significantly faster** than the MATLAB original, especially after Dec 2024 optimization campaign:
+Miningsuite.jl is **significantly faster** than the MATLAB original, especially after Dec 2026 optimization campaign:
 
 - **182 of 182 benchmarks faster** than MATLAB R2026a
 - **Average 10,428× speedup** on core functions (novelty: 40,000,000×, peaks: 13,490×)

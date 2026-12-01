@@ -72,7 +72,7 @@ All notable changes to Miningsuite.jl are documented here. This project follows 
 
 **Documentation:**
 - Updated `README.md`: Added performance comparison table
-- Updated `docs/src/index.md`: Performance section with Dec 2024 results
+- Updated `docs/src/index.md`: Performance section with Dec 2026 results
 - Updated `docs/src/benchmarks.md`: Added 10,000× speedup highlights
 - Updated `docs/src/getting-started.md`: Added performance section
 - GitHub Pages documentation auto-deployed with all improvements

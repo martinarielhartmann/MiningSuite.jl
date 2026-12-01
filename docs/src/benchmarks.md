@@ -24,7 +24,7 @@ blue = Julia 1.13, one row per operator, one column block per file)](assets/benc
 | Typical operator ratio (Julia / MATLAB) | 0.05×–0.30× (i.e. 3–20× faster) |
 | Full 16-step pipeline, from scratch | 0.11×–0.20× (5–9× faster) |
 | Full pipeline, chained (memoised transforms) | 0.08×–0.15× (7–12× faster) |
-| **Dec 2024 Multi-Function Optimizations** | **Average 10,428× speedup** (peak 40,000,000×) |
+| **Dec 2026 Multi-Function Optimizations** | **Average 10,428× speedup** (peak 40,000,000×) |
 | **1-hour audio processing** | **80+ hours → 30 minutes** (160× faster) |
 | **Memory efficiency** | **160,000× fewer allocations** (peak), **0% GC overhead** |
 | **100% Victory** | Julia now fastest on all measured benchmarks

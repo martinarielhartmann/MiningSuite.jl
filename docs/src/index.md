@@ -52,7 +52,7 @@ per-operator numbers on the [Validation](validation.md) page.
   dispatch, the Julia `display`) with 25+ specialist figures, exportable to
   PNG/SVG/PDF.
 - **Benchmarks** — faster than the MATLAB original on **182 of 182**
-  measured operator/file cells. **Dec 2024 Optimization Campaign Results**:
+  measured operator/file cells. **Dec 2026 Optimization Campaign Results**:
   - `novelty()`: **40,000,000× speedup**, `peaks()`: **13,490×**, `cepstrum()`: **1,645×**
   - Overall: **160× faster** on 1-hour audio (80+ hours → 30 minutes)
   - Memory: **160,000× fewer allocations** (peak), **0% GC overhead** (core functions)
