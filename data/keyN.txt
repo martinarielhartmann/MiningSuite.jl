@@ -1,0 +1,24 @@
+C  
+D b
+D  
+E b
+E  
+F  
+G b
+G  
+A b
+A  
+B b
+B  
+c  
+c #
+d  
+d #
+e  
+f  
+f #
+g  
+a b
+a  
+b b
+b  
