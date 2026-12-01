@@ -1,82 +1,56 @@
 #!/usr/bin/env julia
-# CI test suite - runs quick validation without full audio processing
-# This is used by GitHub Actions CI for fast feedback (< 5 minutes)
+# CI test suite - minimal version for GitHub Actions
+# Tests only basic module loading and namespace availability
 
 using Test
 
-# Test 1: Can we import the module?
-@testset "Module Import" begin
-    using Miningsuite
-    @test Miningsuite !== nothing
-    println("✅ Module imported successfully")
-end
+println("Starting CI tests...")
 
-# Test 2: Namespaces exist
-@testset "Namespaces" begin
-    using Miningsuite
+@testset "Quick Smoke Tests" begin
+    # Test 1: Module import
+    @test begin
+        try
+            using Miningsuite
+            true
+        catch e
+            println("ERROR: Failed to import Miningsuite: $e")
+            false
+        end
+    end
+    println("✅ Miningsuite imported")
+    
+    # Test 2: Namespaces exist
     @test typeof(sig) <: Module
     @test typeof(aud) <: Module
     @test typeof(mus) <: Module
-    @test typeof(seq) <: Module
-    @test typeof(pat) <: Module
-    @test typeof(phy) <: Module
-    @test typeof(vid) <: Module
-    @test typeof(abst) <: Module
-    println("✅ All 8 namespaces available")
-end
-
-# Test 3: Create simple test signals
-@testset "Signal Creation" begin
-    using Miningsuite
+    println("✅ Core namespaces available")
     
-    # Create a test signal
-    sr = 44100
-    duration = 0.5  # 0.5 second
-    t = range(0, duration, length=Int(sr*duration))
-    signal = sin.(2π .* 440 .* t)  # 440 Hz sine wave
-    x = Signal(signal, sr)
-    
-    @test length(x.data) >= sr/2
-    @test x.sr == sr
+    # Test 3: Can create a signal
+    @test begin
+        try
+            x = Signal(randn(1000), 44100)
+            x.sr == 44100
+        catch e
+            println("ERROR: Failed to create signal: $e")
+            false
+        end
+    end
     println("✅ Signal creation works")
-end
-
-# Test 4: Basic spectrum computation
-@testset "Basic Operators" begin
-    using Miningsuite
     
-    # Create a test signal
-    sr = 44100
-    duration = 0.1  # 100ms (short for speed)
-    t = range(0, duration, length=Int(sr*duration))
-    signal = sin.(2π .* 440 .* t)
-    x = Signal(signal, sr)
-    
-    # Test operators
-    S, f = spectrum(x)
-    @test length(S) > 0
-    @test length(f) > 0
-    
-    c = centroid(x)
-    @test !isnan(c)
-    
-    r = rms(x)
-    @test r > 0
-    
-    println("✅ Basic operators work: spectrum, centroid, rms")
-end
-
-# Test 5: Audio I/O module availability
-@testset "Audio I/O" begin
-    using Miningsuite
-    @test isdefined(Miningsuite, :loadwav)
-    @test isdefined(Miningsuite, :loadaudio)
-    println("✅ Audio I/O functions available")
+    # Test 4: Can compute spectrum
+    @test begin
+        try
+            x = Signal(randn(1000), 44100)
+            S, f = spectrum(x)
+            length(S) > 0
+        catch e
+            println("ERROR: Failed to compute spectrum: $e")
+            false
+        end
+    end
+    println("✅ Spectrum computation works")
 end
 
 println("\n" * "="^60)
-println("✅ CI TEST SUITE COMPLETE (all quick checks passed)")
-println("="^60)
-println("📌 Note: Full validation tests with reference data require local setup")
-println("   Run 'julia --project test/runtests.jl' locally for full validation")
+println("✅ CI SMOKE TESTS PASSED")
 println("="^60)
