@@ -33,7 +33,7 @@ Ratios below 1 mean Julia is faster. All Julia results match the MATLAB
 references (see [Validation](validation.md)); timings are meaningful only
 because the two sides compute the same thing.
 
-## December 2024 Optimization Campaign: Comprehensive Multi-Function Performance Improvements
+## December 2026 Optimization Campaign: Comprehensive Multi-Function Performance Improvements
 
 Systematic optimization across all core DSP functions achieved unprecedented speedups through memory allocation reduction and computational efficiency improvements:
 

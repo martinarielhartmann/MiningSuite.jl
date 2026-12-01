@@ -6,7 +6,7 @@ All notable changes to Miningsuite.jl are documented here. This project follows 
 
 ### Added
 
-#### December 2024 - Comprehensive Performance Optimization Campaign
+#### December 2026 - Comprehensive Performance Optimization Campaign
 
 **Major Performance Improvements:**
 - Systematic optimization across 6 core DSP functions
