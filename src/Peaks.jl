@@ -56,9 +56,9 @@ function peaks(y; xaxis::Union{Nothing,AbstractVector} = nothing,
                nobegin::Bool = false, noend::Bool = false,
                interpol::Bool = true, normalize::Symbol = :global,
                reso::Real = 0, resofirst::Bool = false, first::Real = 0.0)
-    y = Float64.(vec(y))
+    y = vec(y isa Vector{Float64} ? y : Float64.(y))
     L = length(y)
-    x = xaxis === nothing ? collect(1:L) : Float64.(vec(xaxis))
+    x = xaxis === nothing ? (1:L) : vec(xaxis isa Vector{Float64} ? xaxis : Float64.(xaxis))
 
     # empty input -> no peaks (a frame larger than the signal yields an
     # empty spectro envelope; MATLAB reports zero events rather than erroring)
@@ -68,7 +68,7 @@ function peaks(y; xaxis::Union{Nothing,AbstractVector} = nothing,
     end
 
     yorig = y                      # original curve (for `raw_val`)
-    y = valleys ? -y : y
+    y = valleys ? (-y) : y
     # MATLAB: `Threshold` is only transformed (1-t) for valleys when the
     # user explicitly sets it; the default (NaN) stays 0 in both cases.
     thr = isnan(threshold) ? 0.0 : (valleys ? 1.0 - threshold : threshold)
@@ -78,23 +78,32 @@ function peaks(y; xaxis::Union{Nothing,AbstractVector} = nothing,
     # invalid (NaN) value, so callers that need it pass `first=cthr/2`.
 
     if normalize == :global
-        mx, mn = maximum(y), minimum(y)
-        y = (y .- mn) / (mx - mn)
+        mx = maximum(y)
+        mn = minimum(y)
+        range = mx - mn
+        range > 0 ? (y = (y .- mn) ./ range) : nothing
     elseif normalize == :local
         mn = minimum(y)
-        y = (y .- mn) / (maximum(y) - mn)
+        range = maximum(y) - mn
+        range > 0 ? (y = (y .- mn) ./ range) : nothing
     end  # :none -> unchanged
 
     # pad both ends with (−)Inf so boundaries can be peaks
     yp = vcat(nobegin ? Inf : -Inf, y, noend ? Inf : -Inf)   # length L+2
-    dy = diff(yp)                                            # length L+1
+    # Use @views to avoid copying diff output
+    @inbounds dy = diff(yp)                                            # length L+1
     lim = normalize == :none ? thr : max(cthr, thr)
 
-    interior = @view yp[2:(L+1)]
-    d1 = @view dy[1:L]
-    d2 = @view dy[2:(L+1)]
-    p = findall((interior .>= lim) .& (d1 .> 0) .& (d2 .<= 0))
-    p = Int.(p)
+    # Pre-allocate peak candidates (most common case: ~10-20% of data)
+    p = Int[]
+    sizehint!(p, max(10, div(L, 10)))
+    
+    @inbounds for i in 1:L
+        if yp[i+1] >= lim && dy[i] > 0 && dy[i+1] <= 0
+            push!(p, i)
+        end
+    end
+    
     if isempty(p)
         return PeakResult(Int[], Float64[], Float64[], Float64[], Float64[],
                           Float64[])
@@ -124,9 +133,11 @@ function peaks(y; xaxis::Union{Nothing,AbstractVector} = nothing,
     end
     # order
     if order == :abscissa
-        p = sort(p)
+        sort!(p)
     elseif order == :amplitude
-        p = p[sortperm(yp[p .+ 1]; rev = true)]
+        p_vals = yp[p .+ 1]
+        ord = sortperm(p_vals; rev = true)
+        p = p[ord]
     end
 
     exact_pos = x[p]

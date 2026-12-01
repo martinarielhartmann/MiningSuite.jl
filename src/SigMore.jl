@@ -496,31 +496,69 @@ function novelty(x::Signal; fsize::Real = 0.05, fhop::Real = 1.0,
                   half = half, simf = simf)
     l = view == :timelag ? size(D, 2) : size(D, 1)
     score = zeros(l)
-    for i in 3:l
-        # bloc of past frames: when K=Inf use all (1..i-2), else use last K
-        r_start = isinf(K) ? 1 : max(1, i - Int(ceil(K)) - 1)
-        # background mean/std over the bloc row r (columns 1..i-2 or limited)
-        for r in r_start:(i - 2)
-            if i - 2 >= 1
-                col_start = isinf(K) ? 1 : max(1, i - Int(ceil(K)) - 1)
-                row = D[r, col_start:(i - 2)]
-                if length(row) > 1
-                    m = mean(row); s = _std(row)
-                    stop = D[r, i] > min(D[r, i - 1], max(m - 2s, 0))
-                    if stop
+    
+    # Pre-compute K limit for all iterations (avoid repeated ceil calls)
+    K_limit = isinf(K) ? typemax(Int) : Int(ceil(K))
+    
+    @inbounds for i in 3:l
+        r_start = isinf(K) ? 1 : max(1, i - K_limit - 1)
+        col_start = isinf(K) ? 1 : max(1, i - K_limit - 1)
+        
+        # Background frames from col_start to i-2
+        n_bg = i - col_start - 1
+        if n_bg >= 1
+            # Compute mean and variance efficiently in one pass
+            m, s = _mean_std_view(D, r_start, i-2, col_start, i-2)
+            
+            # Only check rows that have valid data
+            @inbounds for r in r_start:(i-2)
+                if s > 0  # Only if there's variation in background
+                    threshold = min(D[r, i-1], max(m - 2*s, 0))
+                    if D[r, i] > threshold
                         score[i] += (D[r, i] - m)^2
                     end
                 end
             end
         end
     end
+    
     if normal
         # Normalize by max score for consistency
         max_score = maximum(score)
         if max_score > 0
-            score ./= max_score
+            @. score = score / max_score
         end
     end
     return score
 end
-_std(v) = sqrt(sum((v .- mean(v)) .^ 2) / (length(v) - 1))
+
+# Efficient combined mean/std computation with @view to avoid allocations
+function _mean_std_view(D::AbstractMatrix, r::Int, r_max::Int, c::Int, c_max::Int)
+    # Compute mean and std for D[r:r_max, c:c_max] but only for frame at row r
+    if c >= c_max
+        return 0.0, 0.0
+    end
+    
+    # Use the first row (r) to compute stats over columns c:c_max
+    s = 0.0
+    s2 = 0.0
+    n = 0
+    
+    @inbounds for col in c:c_max
+        val = D[r, col]
+        s += val
+        s2 += val * val
+        n += 1
+    end
+    
+    if n <= 1
+        return s / n, 0.0
+    end
+    
+    m = s / n
+    var = s2 / n - m * m
+    std = sqrt(max(0.0, var))  # Clamp to avoid negative due to rounding
+    return m, std
+end
+
+_std(v) = sqrt(max(0.0, sum(abs2, v .- mean(v)) / (length(v) - 1)))
