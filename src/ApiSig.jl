@@ -841,27 +841,85 @@ end
 
 """
     simmatrix(x; FrameSize=0.05, FrameHop=1.0, Distance="cosine",
-              Similarity="oneminus", Dissimilarity=0, Filter=0, Half=0,
-              Warp=0, Cluster=0)
+              Similarity="oneminus", Dissimilarity=0, Width=Inf, Filter=0,
+              View="Standard", Half=0, Warp=0, Cluster=0)
 
-Similarity/dissimilarity matrix between STFT frames.
-MATLAB counterpart: `sig.simmatrix`. Returns a [`Simmatrix`](@ref).
+Similarity/dissimilarity matrix between STFT frames (a full port of the
+computation of `sig.simmatrix`):
+
+* `Distance` — `"cosine"` (default), `"euclidean"`, `"cityblock"`,
+  `"correlation"`, `"chebychev"`, `"hamming"`, `"jaccard"` or `"spearman"`.
+* `Similarity` — `"oneminus"` (default, `1-d`), `"exponential"`, or a
+  univariate function applied element-wise to the distance.  Ignored when
+  `Dissimilarity` is on.
+* `Dissimilarity` — return the raw distance instead of the similarity.
+* `Width` — `Inf` (default, full matrix) or a positive number: a finite width
+  keeps a Hanning-tapered band around the diagonal (Standard view) or limits
+  the TimeLag width.
+* `Filter` — when on, forces the `TimeLag` view.
+* `View` — `"Standard"` (default, also `"Horizontal"`) or `"TimeLag"`.
+* `Half` — keep the upper triangle (Standard) / one side (TimeLag).
+
+`x` may also be a [`Simmatrix`](@ref) (re-application, as in MATLAB).
+`Warp` and `Cluster` are display/annotation options without a numerical
+effect here and must stay at their defaults.
+Returns a [`Simmatrix`](@ref) carrying the `similarity`, `view`, `half` and
+`diagwidth` metadata.
 """
 function simmatrix(x; FrameSize = 0.05, FrameHop = 1.0,
                    Distance = "cosine", Similarity = "oneminus",
-                   Dissimilarity = 0, Filter = 0, Half = 0, Warp = 0,
-                   Cluster = 0)
-    api_check("sig.simmatrix", "Similarity", Similarity, "oneminus")
-    api_check("sig.simmatrix", "Filter", Filter, 0)
-    api_check("sig.simmatrix", "Half", Half, 0)
+                   Dissimilarity = 0, Width = Inf, Filter = 0,
+                   View = "Standard", Half = 0, Warp = 0, Cluster = 0)
     api_check("sig.simmatrix", "Warp", Warp, 0)
     api_check("sig.simmatrix", "Cluster", Cluster, 0)
+    dist = _simmatrix_distance_symbol(Distance)
+    view = _simmatrix_view_symbol(View, Filter)
+    dissim = onoff(Dissimilarity)
+    half = onoff(Half)
+    if x isa Simmatrix
+        # re-application: the columns of the existing matrix are the frames
+        D = _simmatrix(x.S; distance = dist, K = Width, view = view,
+                       half = half, dissimilar = dissim, simf = Similarity)
+        return Simmatrix(D, _simmatrix_simflag(dissim, Similarity), view, half,
+                         _simmatrix_diagwidth(Width), x.sr)
+    end
     x = as_signal(x)
-    dist = lowercase(string(Distance)) == "euclidean" ? :euclidean : :cosine
     D = _simmatrix(
         x; fsize = FrameSize, fhop = FrameHop, distance = dist,
-        dissimilar = onoff(Dissimilarity))
-    return Simmatrix(D)
+        K = Width, view = view, half = half, dissimilar = dissim,
+        simf = Similarity)
+    return Simmatrix(D, _simmatrix_simflag(dissim, Similarity), view, half,
+                     _simmatrix_diagwidth(Width), 1.0 / (FrameHop * FrameSize))
+end
+
+"""Map a MATLAB `Distance` string to a metric symbol."""
+function _simmatrix_distance_symbol(d)
+    s = lowercase(string(d))
+    for m in (:cosine, :euclidean, :cityblock, :correlation, :chebychev,
+              :hamming, :jaccard, :spearman)
+        s == string(m) && return m
+    end
+    error("simmatrix: unknown Distance '$(d)' (supported: cosine, euclidean, " *
+          "cityblock, correlation, chebychev, hamming, jaccard, spearman)")
+end
+
+"""Map a MATLAB `View` string (+ `Filter`) to a view symbol."""
+function _simmatrix_view_symbol(v, filter)
+    onoff(filter) && return :timelag
+    s = lowercase(string(v))
+    return s in ("timelag", "l") ? :timelag : :standard
+end
+
+"""The `diagwidth` stored on the result: the odd-ified `Width` (Inf stays Inf)."""
+_simmatrix_diagwidth(K) = isinf(K) ? Inf : 2 * floor(Int, K / 2) + 1
+
+"""The `similarity` metadata: 0 for a raw distance, otherwise the name of the
+similarity function applied."""
+function _simmatrix_simflag(dissim, simf)
+    dissim && return 0
+    simf isa Function && return 1
+    s = lowercase(string(simf))
+    return s == "similarity" ? "oneminus" : s
 end
 
 # ===========================================================================

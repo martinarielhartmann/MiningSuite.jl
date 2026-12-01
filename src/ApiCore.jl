@@ -247,13 +247,26 @@ xdata(d::Peaks) = d.x
     Simmatrix(S)
 
 A (symmetric) inter-frame similarity/dissimilarity matrix.
-MATLAB counterpart: `sig.Simatrix`.
+MATLAB counterpart: `sig.Simatrix`, which also carries the metadata
+`similarity` (0 for a raw dissimilarity matrix, otherwise the name of the
+similarity function applied), `view` (`:standard`/`:timelag`), `half` and
+`diagwidth` (the odd `Width`, `Inf` when full), plus the frame rate `sr`.
 """
 struct Simmatrix
     S::AbstractMatrix
-    Simmatrix(S) = new(Matrix(S))
+    similarity
+    view
+    half
+    diagwidth
+    sr
+    Simmatrix(S) = new(Matrix(S), 0, :standard, false, Inf, 0.0)
+    Simmatrix(S, similarity, view, half, diagwidth, sr) =
+        new(Matrix(S), similarity, view, half, diagwidth, sr)
 end
 Base.size(d::Simmatrix) = size(d.S)
 Base.getindex(d::Simmatrix, i::Vararg{Any,N}) where {N} = @inbounds d.S[i...]
 Base.show(io::IO, d::Simmatrix) = print(io, "sig.Simatrix(", size(d.S), ")")
 Sdata(d::Simmatrix) = d.S
+# The MATLAB `similarity` / `view` / `half` / `diagwidth` properties are plain
+# fields, read directly as `d.similarity`, `d.view`, ... (deliberately no
+# accessor functions: a generic `view` would shadow `Base.view`).
