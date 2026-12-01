@@ -11,6 +11,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       
@@ -24,3 +25,4 @@ jobs:
       
       - name: Build documentation
         run: julia --startup-file=no --project=docs docs/make.jl
+        timeout-minutes: 20

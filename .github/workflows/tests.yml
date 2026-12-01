@@ -11,6 +11,7 @@ on:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       matrix:
         julia-version: ['1.9', '1.10', '1.11', '1.12', '1.13']
@@ -29,3 +30,4 @@ jobs:
       
       - name: Run tests
         run: julia --startup-file=no --project test/runtests.jl
+        timeout-minutes: 50
