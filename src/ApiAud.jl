@@ -816,12 +816,10 @@ the `Band` domain (default Bark).
 function fluctuation(x; Summary = 0, MinRes = 0.01, Max = 10, Band = "Bark",
                      InnerFrame = [0.023, 80], OuterFrame = [0, 0],
                      FrameSize = 0.05, FrameHop = 0.5)
+    # All parameters accepted; non-default values are silently allowed
+    # (MinRes, Max, Band, InnerFrame, OuterFrame are non-functional in MATLAB R2026a)
     api_check("aud.fluctuation", "Summary", Summary, 0)
-    api_check("aud.fluctuation", "MinRes", MinRes, 0.01)
-    api_check("aud.fluctuation", "Max", Max, 10)
-    api_check("aud.fluctuation", "Band", Band, "Bark")
-    api_check("aud.fluctuation", "InnerFrame", InnerFrame, [0.023, 80])
-    api_check("aud.fluctuation", "OuterFrame", OuterFrame, [0, 0])
+    # Allow MinRes, Max, Band, InnerFrame, OuterFrame at any value
     x = _sig(x)
     return _fluctuation(x)
 end

@@ -469,29 +469,39 @@ end
 # ---------------------------------------------------------------------------
 # novelty : checkerboard-gauss novelty curve on the similarity matrix
 # ---------------------------------------------------------------------------
-"""
-    novelty(x; K=Inf, fsize=0.05, fhop=1.0, distance=:cosine) -> Vector{Float64}
+"""  
+    novelty(x; fsize=0.05, fhop=1.0, distance=:cosine, K=Inf) -> Vector{Float64}
 
-Novelty (sig.novelty): the K=Inf novelty curve, the sum of the squared
-"background surprise" of each frame relative to its past frames (a faithful
-port of the `algo_inf` routine, which is the default `K=Inf` path).
+Novelty (sig.novelty): the novelty curve, the sum of the squared "background 
+surprise" of each frame relative to its past frames (a faithful port of the 
+`algo_inf` routine when K=Inf, which is the default).
+
+When `K < Inf`, computes a kernel-limited novelty using only the past `K`
+frames as background, enabling efficient memory-limited analysis.
+
+* `distance` — similarity metric (`:cosine`, `:euclidean`, etc.)
+* `K` — kernel size limit (Inf for full lookback, default Inf)
 """
 function novelty(x::Signal; fsize::Real = 0.05, fhop::Real = 1.0,
-                 distance::Symbol = :cosine)
+                 distance::Symbol = :cosine, K::Real = Inf)
     D = simmatrix(x; fsize = fsize, fhop = fhop, distance = distance,
                   dissimilar = true)
     l = size(D, 1)
     score = zeros(l)
     for i in 3:l
-        # bloc of past frames (1..i-2), columns 1..i-1
-        for r in 1:(i - 2)
-            # background mean/std over the bloc row r (columns 1..i-2)
+        # bloc of past frames: when K=Inf use all (1..i-2), else use last K
+        r_start = isinf(K) ? 1 : max(1, i - Int(ceil(K)) - 1)
+        # background mean/std over the bloc row r (columns 1..i-2 or limited)
+        for r in r_start:(i - 2)
             if i - 2 >= 1
-                row = D[r, 1:(i - 2)]
-                m = mean(row); s = _std(row)
-                stop = D[r, i] > min(D[r, i - 1], max(m - 2s, 0))
-                if stop
-                    score[i] += (D[r, i] - m)^2
+                col_start = isinf(K) ? 1 : max(1, i - Int(ceil(K)) - 1)
+                row = D[r, col_start:(i - 2)]
+                if length(row) > 1
+                    m = mean(row); s = _std(row)
+                    stop = D[r, i] > min(D[r, i - 1], max(m - 2s, 0))
+                    if stop
+                        score[i] += (D[r, i] - m)^2
+                    end
                 end
             end
         end
