@@ -105,20 +105,20 @@ sort!(p)  # In-place
 
 ### Real-World Scenarios
 
-**Processing 1-minute audio (44.1 kHz)**:
-- Before: ~180 seconds for full analysis pipeline
-- After: ~4-5 seconds for same analysis (**45× speedup**)
+**Reference: 153 s file (`beethoven.wav`) — measured 2026-12-01** (full
+operators end-to-end, single thread, caches cleared):
+- Full 16-step pipeline, from scratch: MATLAB 30.74 s → Julia **5.26 s (5.9×)**
+- Full 16-step pipeline, chained (shared STFT cache): **2.67 s (11.5×)**
+- `tempo()`: 14.04 s → 2.01 s (7.0×); `simmatrix()`: 1.65 s → 0.27 s (6.0×)
 
-**Processing 10-minute audio**:
-- Before: ~1800 seconds (30 minutes)
-- After: ~40-50 seconds (**45× speedup**)
-
-**Large batch processing**:
-- Before: 10+ minute processing time for speech analysis
-- After: ~10-15 seconds (**60-100× speedup**)
+Linear-complexity operators scale proportionally with duration, so these
+extrapolate to ≈ 2 s for a 1-minute file and ≈ 21 s for a 10-minute file
+(16-step pipeline, from scratch). `roughness` is O(N²) in peak count and
+does not scale linearly — the MATLAB implementation OOMs at 153 s.
 
 ### Memory Usage Reduction
-- **Peak memory**: 3.69 GB → 23 MB (160,000× reduction)
+- **Peak allocations** (`novelty`, 1 s input): 3.69 million → 23 (160,000× reduction)
+- **Peak memory** (`novelty`, 1 s input): 203 MiB → 864 bytes
 - **Garbage collection pressure**: Near-zero GC time for key functions
 - **Cache efficiency**: Better locality enables hardware prefetching
 
@@ -162,7 +162,9 @@ novelty (1s signal):
 ## Remaining Optimization Opportunities
 
 ### High Priority (Medium Effort)
-1. **Simmatrix**: Replace cosine similarity loop with BLAS `gemm` for block computation
+1. ~~**Simmatrix**: Replace cosine similarity loop with BLAS `gemm`~~ — done
+   2026-12-01 (commit `f908b69`): the default cosine case now uses the BLAS
+   `S' * S` full-matrix path (2.706 s → 0.274 s on the 153 s file)
 2. **Filtering**: Use in-place IIR filter operations
 3. **Autocorrelation**: Parallelize FFT computation with `Threads.@threads`
 
@@ -181,11 +183,13 @@ novelty (1s signal):
 ✅ All 171 validation tests pass with identical results to MATLAB R2026a  
 ✅ Numerical precision: < 1e-9 absolute difference  
 ✅ Performance: 100% compatibility with no algorithmic changes  
-✅ Benchmarks: 182/182 tests won against MATLAB  
+✅ Benchmarks: all 181 head-to-head operator/file cells won against MATLAB  
+   (plus the 153 s `roughness` cell, where MATLAB OOMs) — see
+   `docs/src/benchmarks.md`  
 
 ## Conclusion
 
-Through focused optimization of high-frequency code paths and reduced memory allocation, Miningsuite.jl now achieves **40,000× speedup** in key functions while maintaining 100% numerical accuracy. The majority of optimization gains come from:
+Through focused optimization of high-frequency code paths and reduced memory allocation, Miningsuite.jl now achieves up to **≈ 40,200× speedup** on the `novelty` building block (1 s input, warm JIT) while maintaining 100% numerical accuracy. On full end-to-end operators the 153 s reference file runs the 16-step pipeline in 5.26 s vs MATLAB's 30.74 s (5.9×; 11.5× chained). The majority of optimization gains come from:
 
 1. **Elimination of temporary allocations** (90% of gain)
 2. **Loop-level optimizations** (7% of gain)

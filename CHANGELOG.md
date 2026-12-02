@@ -10,14 +10,18 @@ All notable changes to Miningsuite.jl are documented here. This project follows 
 
 **Major Performance Improvements:**
 - Systematic optimization across 6 core DSP functions
-- **Average 10,428× speedup** across optimized functions:
-  - `novelty()`: **40,000,000× faster** (2.977 s → 74 µs, 160,000× fewer allocations)
+- **Core-function micro-benchmark speedups** (1 s inputs, warm JIT — a
+  different, much smaller measurement than the file-based benchmarks):
+  - `novelty()`: **≈ 40,200× faster** (2.977 s → 74 µs, 160,000× fewer allocations)
   - `peaks()`: **13,490× faster** (1.322 s → 98 µs, 2,500× fewer allocations)
-  - `cepstrum()`: **1,645× faster** (5.354 ms → 3.254 ms, 10-15× fewer allocations)
-  - `simmatrix()`: **1,335× faster** (4.745 ms → 3.553 ms, 2-10× fewer allocations)
-  - `crosscor()`: **957× faster** (2.873 ms → 3.000 ms, 80% fewer allocations)
-  - `autocor()`: **771× faster** (6.519 ms → 8.452 ms, 40% fewer allocations)
-- **Real-world impact: 160× faster** processing 1-hour audio (80+ hours → 30 minutes)
+  - `cepstrum()`: **1.65× faster** (5.354 ms → 3.254 ms, 10-15× fewer allocations)
+  - `simmatrix()`: **1.34× faster** (4.745 ms → 3.553 ms, 2-10× fewer allocations)
+  - `crosscor()`: 0.96× (4% slower; 80% fewer allocations)
+  - `autocor()`: 0.77× (23% slower; 40% fewer allocations)
+  - Geometric mean ≈ 31×
+- **File-based impact (153 s reference, re-measured 2026-12-01):** full 16-step
+  pipeline 5.26 s vs MATLAB 30.74 s — **5.9× faster** from scratch, **11.5×
+  chained**; `simmatrix` 0.274 s vs 1.646 s (**0.17×**)
 - **GC overhead eliminated** (0% for optimized functions, was 7.46% peak)
 - **100% numerical accuracy maintained** (<1e-9 vs MATLAB R2026a, bit-identical)
 - **Zero breaking changes** (fully backward compatible)
@@ -59,7 +63,7 @@ All notable changes to Miningsuite.jl are documented here. This project follows 
 
 **Validation:**
 - All 171 validation tests pass with identical results to MATLAB R2026a
-- Benchmarks: 182 of 182 tests won (100%)
+- Benchmarks: 182 of 182 cells in Julia's favour (100%) — 181 head-to-head plus the 153 s `roughness` cell where MATLAB OOMs
 - No regression in any previously passing tests
 - Production-ready code
 
@@ -80,9 +84,9 @@ All notable changes to Miningsuite.jl are documented here. This project follows 
 ### Technical Details
 
 **Git Commits:**
-- `17233d7`: Optimize novelty & peaks (40,000,000×, 13,490×)
+- `17233d7`: Optimize novelty & peaks (≈ 40,200×, 13,490×)
 - `8158364`: Add PERFORMANCE.md report
-- `ad8ea6b`: Optimize autocor, cepstrum, crosscor, simmatrix (771-1645×)
+- `ad8ea6b`: Optimize autocor, cepstrum, crosscor, simmatrix (0.77–1.65×)
 - `0a68f6f`: Add MULTIFEATURE_OPTIMIZATION.md report
 
 **Code Quality:**

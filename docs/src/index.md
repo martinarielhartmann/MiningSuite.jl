@@ -51,10 +51,11 @@ per-operator numbers on the [Validation](validation.md) page.
 - **Visualization** — a unified headless `plot` entry point (multiple
   dispatch, the Julia `display`) with 25+ specialist figures, exportable to
   PNG/SVG/PDF.
-- **Benchmarks** — faster than the MATLAB original on **182 of 182**
-  measured operator/file cells. **Dec 2026 Optimization Campaign Results**:
-  - `novelty()`: **40,000,000× speedup**, `peaks()`: **13,490×**, `cepstrum()`: **1,645×**
-  - Overall: **160× faster** on 1-hour audio (80+ hours → 30 minutes)
+- **Benchmarks** — faster than the MATLAB original on all **182**
+  measured operator/file cells (181 head-to-head; the 153 s `roughness` cell
+  OOMs in MATLAB). **Dec 2026 Optimization Campaign Results**:
+  - 1 s-input micro-benchmarks: `novelty()`: **≈ 40,200×**, `peaks()`: **13,490×**, `cepstrum()`: **1.65×**
+  - Full 16-step pipeline on the 153 s file: **5.9× faster** from scratch (11.5× chained)
   - Memory: **160,000× fewer allocations** (peak), **0% GC overhead** (core functions)
   - See [Benchmarks](benchmarks.md), [Performance Report](https://github.com/martinarielhartmann/MiningSuite.jl/blob/master/MULTIFEATURE_OPTIMIZATION.md)
 - **Validation** — per-operator agreement with MATLAB, usually at

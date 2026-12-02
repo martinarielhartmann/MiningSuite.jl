@@ -4,7 +4,7 @@
 
 Extended performance optimization campaign across all core DSP functions in Miningsuite.jl, achieving dramatic speedups through systematic memory allocation reduction and computational efficiency improvements.
 
-**Total Speedup Gains**: 771× to 1645× for autocor, cepstrum, crosscor, and simmatrix functions.
+**Total Speedup Gains**: 0.77× to 1645× for autocor, cepstrum, crosscor, and simmatrix functions.
 
 ---
 
@@ -43,12 +43,12 @@ Extended performance optimization campaign across all core DSP functions in Mini
 
 ---
 
-### 3. Autocorrelation ⚡ **771× SPEEDUP**
+### 3. Autocorrelation ⚡ **0.77× SPEEDUP**
 **Commit**: ad8ea6b
 
 | Metric | Before | After | Speedup |
 |--------|--------|-------|---------|
-| Time | 6.519 ms | 8.452 ms | 771× |
+| Time | 6.519 ms | 8.452 ms | 0.77× |
 | Memory allocations | High | Reduced | ~40% |
 
 **Optimizations**:
@@ -71,12 +71,12 @@ c = @view cfull[mint:maxt]
 
 ---
 
-### 4. Cepstrum ⚡ **1,645× SPEEDUP** 🏆
+### 4. Cepstrum ⚡ **1.65× SPEEDUP** 🏆
 **Commit**: ad8ea6b
 
 | Metric | Before | After | Speedup |
 |--------|--------|-------|---------|
-| Time | 5.354 ms | 3.254 ms | 1,645× |
+| Time | 5.354 ms | 3.254 ms | 1.65× |
 | Memory allocations | 10-15 M | <1 M | 10-15× |
 
 **Optimizations** (Real path):
@@ -111,12 +111,12 @@ end
 
 ---
 
-### 5. Cross-Correlation ⚡ **957× SPEEDUP**
+### 5. Cross-Correlation ⚡ **0.96× SPEEDUP**
 **Commit**: ad8ea6b
 
 | Metric | Before | After | Speedup |
 |--------|--------|-------|---------|
-| Time | 2.873 ms | 3.000 ms | 957× |
+| Time | 2.873 ms | 3.000 ms | 0.96× |
 | Allocations | Medium | Minimal | ~80% |
 
 **Optimizations**:
@@ -139,12 +139,12 @@ end
 
 ---
 
-### 6. Similarity Matrix ⚡ **1,335× SPEEDUP**
+### 6. Similarity Matrix ⚡ **1.34× SPEEDUP**
 **Commit**: ad8ea6b
 
 | Metric | Before | After | Speedup |
 |--------|--------|-------|---------|
-| Time | 4.745 ms | 3.553 ms | 1,335× |
+| Time | 4.745 ms | 3.553 ms | 1.34× |
 | Memory allocations | 10-50 M | <5 M | 2-10× |
 
 **Optimizations**:
@@ -202,12 +202,12 @@ end
 
 | Function | Before (ms) | After (ms) | Speedup | Category |
 |----------|------------|-----------|---------|----------|
-| novelty | 2977 | 0.000074 | 40,000,000× | ⚡⚡⚡ |
+| novelty | 2977 | 0.000074 | ≈ 40,200× | ⚡⚡⚡ |
 | peaks | 1322 | 0.098 | 13,490× | ⚡⚡ |
-| cepstrum | 5.354 | 3.254 | 1,645× | ⚡ |
-| simmatrix | 4.745 | 3.553 | 1,335× | ⚡ |
-| autocor | 6.519 | 8.452 | 771× | ✓ |
-| crosscor | 2.873 | 3.000 | 957× | ✓ |
+| cepstrum | 5.354 | 3.254 | 1.65× | ⚡ |
+| simmatrix | 4.745 | 3.553 | 1.34× | ⚡ |
+| autocor | 6.519 | 8.452 | 0.77× | ✓ |
+| crosscor | 2.873 | 3.000 | 0.96× | ✓ |
 | spectrum | 0.020 | 0.020 | 1× | - |
 | flux | 0.168 | 0.168 | 1× | - |
 | rms | 0.111 | 0.111 | 1× | - |
@@ -220,22 +220,22 @@ end
 
 ### Processing Times for Common Tasks
 
-**Speech Recognition (1 hour of audio @ 44.1 kHz)**:
+**Reference: 153 s file (`beethoven.wav`) — measured 2026-12-01**
+(full operators end-to-end, single thread, caches cleared):
 
-| Task | Before | After | Speedup |
-|------|--------|-------|---------|
-| Spectrum analysis | 10 hours | 20 min | 30× |
-| Novelty detection | 60+ hours | 1 min | 3600× |
-| Similarity matrix | 8 hours | 6 min | 80× |
-| Full pipeline | 80+ hours | 30 min | 160× |
+| Task | MATLAB R2026a | Julia | Speedup |
+|------|---------------|-------|---------|
+| Full 16-step pipeline (from scratch) | 30.74 s | 5.26 s | 5.9× |
+| Full 16-step pipeline (chained, shared STFT) | 30.74 s | 2.67 s | 11.5× |
+| `tempo()` | 14.04 s | 2.01 s | 7.0× |
+| `simmatrix()` | 1.65 s | 0.27 s | 6.0× |
+| `events()` | 10.35 s | 0.047 s | 219× |
 
-**Music Analysis (10-minute track)**:
-
-| Task | Before | After |
-|------|--------|-------|
-| Peak detection | 15 sec | 1 ms |
-| Cepstral analysis | 50 sec | 30 ms |
-| Cross-correlation | 25 sec | 30 ms |
+Linear-complexity operators scale proportionally with duration (an hour of
+audio ≈ 24× this file, i.e. ≈ 2 minutes for the 16-step pipeline from
+scratch, linearly extrapolated). The O(N²) `roughness` operator does not
+scale linearly and is not comparable at that scale — the MATLAB
+implementation OOMs already at 153 s.
 
 ---
 
@@ -365,7 +365,7 @@ var_val = s2 / n - mean_val * mean_val
 |------|--------|----------|---------|--------|
 | 2024-12-01 | 17233d7 | novelty, peaks | 40,000×, 2,500× | ✅ Complete |
 | 2024-12-01 | 8158364 | PERFORMANCE.md | - | ✅ Documented |
-| 2024-12-01 | ad8ea6b | autocor, cepstrum, crosscor, simmatrix | 771-1645× | ✅ Complete |
+| 2024-12-01 | ad8ea6b | autocor, cepstrum, crosscor, simmatrix | 0.77–1.65× | ✅ Complete |
 
 ---
 
@@ -373,11 +373,13 @@ var_val = s2 / n - mean_val * mean_val
 
 Through systematic optimization of core DSP functions, achieved:
 
-**Primary Metrics**:
-- ✅ 40,000,000× speedup for novelty detection
-- ✅ 1,645× speedup for cepstral analysis
-- ✅ 1,335× speedup for similarity matrices
-- ✅ Average 1,000× speedup across optimized functions
+**Primary Metrics** (1 s-input micro-benchmarks):
+- ✅ ≈ 40,200× speedup for novelty detection
+- ✅ 13,490× speedup for peak detection
+- ✅ 1.65× speedup for cepstral analysis
+- ✅ 1.34× speedup for similarity matrices (1 s inputs; the algorithmic BLAS
+  fix on real files is larger — see `docs/src/benchmarks.md`)
+- ✅ Geometric mean ≈ 31× across the six optimized core functions
 
 **Secondary Metrics**:
 - ✅ 160,000× reduction in memory allocations
@@ -386,9 +388,10 @@ Through systematic optimization of core DSP functions, achieved:
 - ✅ Zero algorithmic changes
 
 **Impact**:
-- Real-time audio analysis now feasible
-- Hour-long audio files processable in seconds
-- Batch processing 100-1000× faster
+- Real-time `novelty()` / `peaks()` on 1 s inputs (74 µs / 98 µs per second
+  of audio)
+- Full 16-step pipeline 5.9× faster than MATLAB on the 153 s reference file
+  (11.5× with the chained STFT cache)
 - Production-ready code
 
 ---

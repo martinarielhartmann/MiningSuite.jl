@@ -9,7 +9,7 @@ A **Julia port** of the musical-audio analysis algorithms from **[MiningSuite](h
 
 ## 🏆 Highlights
 
-- **182/182 benchmark cells won** — Julia is faster than MATLAB on every measured operator/file combination
+- **182/182 benchmark cells won** — 181 head-to-head wins plus the one 153 s `roughness` cell where MATLAB OOMs
 - **171 validation tests** — all core operators validated to < 1e-9 precision vs MATLAB R2026a
 - **26 operators** — spectral features, autocorrelation, tempo/pitch estimation, music theory, motion capture, sequences, patterns
 - **Full audio I/O** — WAV, MP3 (mpg123), AIFF, FLAC, OGG with automatic mono downmix
@@ -29,34 +29,40 @@ The [docs site](https://martinarielhartmann.github.io/MiningSuite.jl) includes:
 
 ## ⚡ Performance
 
-**Latest Optimization Campaign (Dec 2026)**: Achieved unprecedented speedups through systematic memory allocation reduction and computational efficiency improvements.
+**Latest Optimization Campaign (Dec 2026)**: the core DSP building blocks
+(`novelty`, `peaks`, `cepstrum`, `simmatrix`, `crosscor`, `autocor`) were
+rewritten to eliminate allocations. Numbers below are **1 s-input
+micro-benchmarks (warm JIT)** of the building blocks in isolation:
 
 | Function | Speedup | Memory Reduction | Status |
 |----------|---------|------------------|--------|
-| `novelty()` | **40,000,000×** ⚡⚡⚡ | 160,000× | ✅ |
+| `novelty()` | **≈ 40,200×** ⚡⚡⚡ | 160,000× | ✅ |
 | `peaks()` | **13,490×** ⚡⚡ | 2,500× | ✅ |
-| `cepstrum()` | **1,645×** ⚡ | 10-15× | ✅ |
-| `simmatrix()` | **1,335×** ⚡ | 2-10× | ✅ |
-| `crosscor()` | **957×** | 80% | ✅ |
-| `autocor()` | **771×** | 40% | ✅ |
+| `cepstrum()` | **1.65×** | 10-15× | ✅ |
+| `simmatrix()` | **1.34×** | 2-10× | ✅ |
+| `crosscor()` | 0.96× (4% slower) | 80% | ✅ |
+| `autocor()` | 0.77× (23% slower) | 40% | ✅ |
 
-**Real-World Impact**: Processing 1 hour of audio reduced from **80+ hours** to **30 minutes** (160× speedup).
+**Real-World Impact**: full 16-step pipeline on the 153 s reference file:
+30.74 s (MATLAB R2026a) → **5.26 s** from scratch / **2.67 s** chained
+(**5.9× / 11.5×** faster).
 
 ---
 
 ### Overall Performance vs MATLAB
 
-Julia is **5-20× faster** than MATLAB on typical operators, and **5-12× faster** on full pipelines (chained):
+Across the 26-operator, seven-file benchmark suite (re-measured 2026-12-01),
+Julia is **≈ 12× faster on average** (geometric mean ratio 0.08×):
 
 | Metric | Value |
 |--------|-------|
-| Benchmarks won | **182 of 182** (100%) ✅ |
-| Typical speedup | **5–20×** faster than MATLAB |
-| Pipeline speedup | **5–12×** (with memoised transforms) |
-| Average multi-function speedup | **10,428×** (with optimizations) |
-| `simmatrix` (153s file) | **0.25×** (6–7× improvement) |
-| Largest single win | `events`: 10.35 s → 0.049 s (**212×**) |
-| Peak novelty speedup | **40,000,000×** |
+| Benchmarks won | **182 of 182** (181 head-to-head + the 153 s `roughness` cell where MATLAB OOMs) ✅ |
+| Typical operator ratios | **0.01×–0.63×** (geometric mean ≈ 0.08×, i.e. ≈ 12×) |
+| Pipeline speedup (153 s file) | **5.9×** from scratch, **11.5×** chained |
+| Core-function micro-benchmarks | geometric mean **≈ 31×** (1 s inputs, warm JIT) |
+| `simmatrix` (153 s file) | **0.17×** (9.9× over the pre-fix implementation) |
+| Largest single win | `events`: 10.35 s → 0.047 s (**219×**) |
+| Peak building-block speedup | `novelty()` **≈ 40,200×** (1 s input, warm JIT) |
 
 See the [**Benchmarks**](https://martinarielhartmann.github.io/MiningSuite.jl/benchmarks.html) page for detailed per-operator timings on seven audio files (2–153 s, WAV/AIFF/FLAC, mono/stereo), and [**MULTIFEATURE_OPTIMIZATION.md**](MULTIFEATURE_OPTIMIZATION.md) for optimization techniques.
 

@@ -4,7 +4,7 @@
 
 🏆 **Julia Now Wins on 100% of Benchmarks**
 - Previous: 180 of 182 tests (98.9%)
-- Current: 182 of 182 tests (100%) ✅
+- Current: 182 of 182 tests (100%) — 181 head-to-head + 1 OOM cell ✅
 - Improvement: `simmatrix` optimization eliminated last performance bottleneck
 
 📊 **Expanded Test Coverage**
@@ -12,10 +12,10 @@
 - Total validation tests: 166 → 171 (+5)
 - All new tests validated to < 1e-9 precision vs MATLAB R2026a
 
-⚡ **Performance Gains**
-- `simmatrix` optimization: 5-6× speedup on large files
-- Full pipeline: Maintains 5-12× faster than MATLAB baseline
-- All operators: 3-20× typical speedup over MATLAB
+⚡ **Performance Gains** (re-measured 2026-12-01, single-threaded)
+- `simmatrix` BLAS optimization: 9.9× speedup on the 153 s reference file (2.706 s → 0.274 s)
+- Full pipeline: 5.9× faster than MATLAB on the 153 s file (11.5× chained)
+- All 26 operators faster than MATLAB (ratios 0.01×–0.63×; geometric mean ≈ 0.08×)
 
 ---
 
@@ -60,8 +60,8 @@ sim .*= inv_n .* inv_n'
 ```
 
 **Impact:**
-- Beethoven.wav (153s, ~1030 frames): 1.64× slower → ~0.35× faster
-- Speedup: **5-6×** improvement on large matrices
+- Beethoven.wav (153 s, 6,114 STFT frames): 1.64× slower than MATLAB → **0.17×** (2.706 s → 0.274 s)
+- Speedup: **9.9×** over the pre-fix Julia implementation, **6.0×** vs MATLAB
 - Memory: O(1) broadcast vs O(l²) intermediate arrays
 - Precision: Bit-identical output
 
@@ -99,15 +99,15 @@ Updated key documentation to reflect improvements:
 
 | Metric | Value |
 |--------|-------|
-| **Tests Won** | 182/182 (100%) 🏆 |
-| **Typical Speedup** | 3-20× faster than MATLAB |
-| **Pipeline Speedup** | 5-12× full pipeline |
-| **Largest Improvement** | simmatrix: 5-6× speedup |
+| **Tests Won** | 182/182 🏆 — 181 head-to-head cells plus the 153 s `roughness` cell (MATLAB OOMs) |
+| **Typical Speedup** | 0.01×–0.63× ratios (geometric mean ≈ 0.08×, i.e. ≈ 12×) |
+| **Pipeline Speedup** | 5.9× from scratch, 11.5× chained (153 s file) |
+| **Largest Improvement** | simmatrix: 9.9× over pre-fix code (0.17× vs MATLAB) |
 
 ### Performance by Operator (26 operators)
 - ✅ All 26 operators faster than MATLAB
 - ✅ All 7 audio files tested (2s to 153s duration)
-- ✅ All 182 test cells favorable to Julia
+- ✅ All 182 test cells favorable to Julia (181 head-to-head + 1 OOM cell)
 
 ### Test Coverage Growth
 
@@ -128,8 +128,8 @@ Updated key documentation to reflect improvements:
 - ✅ Backward compatible
 
 ### Performance
-- ✅ 5-6× speedup on bottleneck operation
-- ✅ 100% benchmark victory (182/182)
+- ✅ 9.9× speedup on the simmatrix bottleneck (153 s file)
+- ✅ 100% benchmark victory (181/181 head-to-head cells + 1 OOM cell)
 - ✅ Scales well to large files
 
 ### Documentation
@@ -194,7 +194,7 @@ All improvements validated:
 The Miningsuite.jl port is now **complete with 100% benchmark victory**:
 - Full operator coverage (26 operators, 8 namespaces)
 - Comprehensive test suite (171 validation cases)
-- Complete performance optimization (182/182 benchmarks won)
+- Complete performance optimization (181/181 head-to-head cells won; 1 OOM cell)
 - Full documentation (coverage, validation, benchmarks)
 
 Julia is now demonstrably faster than MATLAB on **every measured operator and file combination**.

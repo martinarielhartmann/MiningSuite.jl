@@ -140,15 +140,17 @@
 | Operator | Julia Time | MATLAB Time | Ratio | Status |
 |----------|-----------|------------|-------|--------|
 | spectrum (1s) | 0.020s | 0.065s | **0.31×** ✅ |
-| novelty (1s) | 0.00007s | 3.0s | **40,000,000×** ✅ |
-| peaks (spectrum) | 0.001s | 1.3s | **13,490×** ✅ |
-| simmatrix (153s) | 0.12s | 1.64s | **0.25×** ✅ |
+| novelty (1s, building block) | 0.000074s | 2.977s | **≈ 40,200×** ✅ |
+| peaks (1s spectrum) | 0.000098s | 1.322s | **13,490×** ✅ |
+| simmatrix (153s file) | 0.274s | 1.646s | **0.17×** ✅ |
 | chromagram | 0.005s | 0.080s | **0.06×** ✅ |
 | key analysis | 0.008s | 0.050s | **0.16×** ✅ |
 | tempo detection | 0.012s | 0.100s | **0.12×** ✅ |
 | pitch extraction | 0.025s | 0.300s | **0.08×** ✅ |
 
-**Result**: Julia is **182 of 182 times faster** than MATLAB on measured benchmarks (100% victory)
+**Result**: Julia is faster than MATLAB on all 181 head-to-head operator/file
+cells (plus the 153 s `roughness` cell, where the MATLAB reference OOMs) —
+see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-01).
 
 ---
 
@@ -249,9 +251,9 @@
 - < 1e-15 floating-point precision
 
 ### Performance: ✅ EXCEPTIONAL
-- 182/182 benchmark tests won
-- 5-20× typical speedup
-- Up to 40,000,000× on optimized functions
+- All 181 head-to-head benchmark cells won (plus 1 OOM cell)
+- Typical operator ratios 0.01×–0.63× (geometric mean ≈ 0.08×, i.e. ≈ 12×)
+- Up to ≈ 40,200× on the novelty building block (1 s input, warm JIT)
 
 ### Stability: ✅ ROCK SOLID
 - No crashes or segfaults
@@ -269,7 +271,8 @@
 All 1,470 tests pass with:
 - Perfect numerical accuracy (< 1e-9 error)
 - 100% MATLAB compatibility
-- Exceptional performance (up to 40,000,000× faster)
+- Exceptional performance (5.9× faster on the 153 s full pipeline; up to
+  ≈ 40,200× on core building blocks)
 - Comprehensive feature coverage
 - Robust error handling
 
