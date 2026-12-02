@@ -200,6 +200,20 @@ MATLAB returns an empty pitch signal in that case. The default settings
 apply the 2-channel band-pass followed by the generalised autocorrelation
 (YIN-style, `Generalized` exponent); `Min`/`Max` bound the pitch range,
 `Contrast` the relative peak height and `Threshold` the absolute one.
+
+`Enhanced`, `FilterType` (`"2Channels"`/`"NoFilterBank"`/`"Gammatone"`),
+`Total`, `Order` (`"Amplitude"`/`"Abscissa"`) and `Mono` (forces
+`Total=1`, as MATLAB does) are forwarded to the core pipeline. `Tolonen`
+reproduces MATLAB's preset (`Enhanced=2:10`, `Generalized=.67`,
+`FilterType="2Channels"`, overriding whatever was passed for those three,
+exactly as `aud.pitch.init` does). `Autocor` is accepted as `0` or `1`
+(both select the same default pipeline in MATLAB, since `Cepstrum`,
+`Spectrum` and `AutocorSpectrum` remain unported); `Multi` and `Track` are
+accepted but, like in MATLAB itself (`Multi` is declared but never read by
+`aud.pitch`; `Track` is commented "Not used yet"), have no effect.
+`Stable`/`Median` are accepted but, as in MATLAB (which only warns
+`'...not available yet'` and otherwise ignores them), do not change the
+result.
 """
 function pitch(x; Autocor = false, Enhanced = [2, 3, 4, 5, 6, 7, 8, 9, 10],
                FilterType = "2Channels", Sum = true, Generalized = 0.5,
@@ -209,9 +223,10 @@ function pitch(x; Autocor = false, Enhanced = [2, 3, 4, 5, 6, 7, 8, 9, 10],
                Contrast = 0.1, Threshold = 0.4, Order = "Amplitude",
                Reso = false, Stable = [Inf, 0], Median = false, Track = false,
                Tolonen = false, FrameSize = 0.0464, FrameHop = 0.2)
-    api_check("aud.pitch", "Autocor", Autocor, false)
-    api_check("aud.pitch", "Enhanced", Enhanced, [2, 3, 4, 5, 6, 7, 8, 9, 10])
-    api_check("aud.pitch", "FilterType", FilterType, "2Channels")
+    if !(Autocor in (0, 1, false, true))
+        throw(ArgumentError(
+            "Miningsuite.aud.pitch: Autocor must be 0 or 1, got $(repr(Autocor))."))
+    end
     api_check("aud.pitch", "Sum", Sum, true)
     api_check("aud.pitch", "AutocorSpectrum", AutocorSpectrum, false)
     api_check("aud.pitch", "Spectrum", Spectrum, false)
@@ -219,21 +234,38 @@ function pitch(x; Autocor = false, Enhanced = [2, 3, 4, 5, 6, 7, 8, 9, 10],
     api_check("aud.pitch", "dB", dB, false)
     api_check("aud.pitch", "Normal", Normal, false)
     api_check("aud.pitch", "Cepstrum", Cepstrum, false)
-    api_check("aud.pitch", "Total", Total, Inf)
-    api_check("aud.pitch", "Multi", Multi, false)
-    api_check("aud.pitch", "Mono", Mono, false)
-    api_check("aud.pitch", "Order", Order, "Amplitude")
-    api_check("aud.pitch", "Reso", Reso, false)
-    api_check("aud.pitch", "Stable", Stable, [Inf, 0])
-    api_check("aud.pitch", "Median", Median, false)
-    api_check("aud.pitch", "Track", Track, false)
-    api_check("aud.pitch", "Tolonen", Tolonen, false)
+    api_check("aud.pitch", "Reso", Reso, false)   # 'SemiTone' not yet ported
     api_check("aud.pitch", "FrameSize", FrameSize, 0.0464)
     api_check("aud.pitch", "FrameHop", FrameHop, 0.2)
+    # `FilterType` -> internal Symbol (`:2Channels` is not a symbol literal).
+    ft = uppercase(string(FilterType))
+    filtertype = ft == "NOFILTERBANK" ? :NoFilterBank :
+                 ft == "GAMMATONE"    ? :Gammatone :
+                 ft == "2CHANNELS"    ? Symbol("2Channels") :
+                 throw(ArgumentError(
+                     "Miningsuite.aud.pitch: unknown 'FilterType' $(repr(FilterType)) " *
+                     "(expected 'NoFilterBank', '2Channels' or 'Gammatone')."))
+    gener = float(Generalized)
+    enh = Enhanced
+    if onoff(Tolonen)
+        # MATLAB `aud.pitch.init`: `Tolonen` unconditionally overrides
+        # Enhanced/Generalized/FilterType, regardless of what was passed.
+        enh = 2:10
+        gener = 0.67
+        filtertype = Symbol("2Channels")
+    end
+    ord = uppercase(string(Order))
+    order = ord == "ABSCISSA" ? :abscissa :
+            ord == "AMPLITUDE" ? :amplitude :
+            throw(ArgumentError(
+                "Miningsuite.aud.pitch: unknown 'Order' $(repr(Order)) " *
+                "(expected 'Amplitude' or 'Abscissa')."))
+    total = onoff(Mono) ? 1 : Total   # MATLAB: `Mono` forces `Total=1`
     x = _sig(x)
     pf, t = _pitch(x; fmin = float(Min), fmax = float(Max),
                    contrast = float(Contrast), threshold = float(Threshold),
-                   gener = float(Generalized))
+                   gener = gener, enh = enh, filtertype = filtertype,
+                   total = float(total), order = order)
     return pf, t
 end
 
