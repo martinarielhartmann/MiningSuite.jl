@@ -31,17 +31,19 @@ The [docs site](https://martinarielhartmann.github.io/MiningSuite.jl) includes:
 
 **Latest Optimization Campaign (Dec 2026)**: the core DSP building blocks
 (`novelty`, `peaks`, `cepstrum`, `simmatrix`, `crosscor`, `autocor`) were
-rewritten to eliminate allocations. Numbers below are **1 s-input
-micro-benchmarks (warm JIT)** of the building blocks in isolation:
+rewritten with single-pass statistics and fewer temporaries. Numbers below
+are **1 s-input micro-benchmarks (warm JIT)** measured 2026-12-01 against
+the pre-campaign code and against MATLAB R2026a where the function is
+exposed publicly:
 
-| Function | Speedup | Memory Reduction | Status |
+| Function | Before/after (Julia) | vs MATLAB (1 s, both warm) | Status |
 |----------|---------|------------------|--------|
-| `novelty()` | **≈ 40,200×** ⚡⚡⚡ | 160,000× | ✅ |
-| `peaks()` | **13,490×** ⚡⚡ | 2,500× | ✅ |
-| `cepstrum()` | **1.65×** | 10-15× | ✅ |
-| `simmatrix()` | **1.34×** | 2-10× | ✅ |
-| `crosscor()` | 0.96× (4% slower) | 80% | ✅ |
-| `autocor()` | 0.77× (23% slower) | 40% | ✅ |
+| `novelty()` | **≈ 2.2×** (353 µs → 162 µs) | **≈ 46×** (162 µs vs 7.5 ms) | ✅ |
+| `peaks()` | **≈ 1.3×** (135 µs → 102 µs) | ≈ 1.2× (102 µs vs 122 µs) | ✅ |
+| `cepstrum()` | ~1× (3.02 ms → 3.06 ms) | — | ✅ |
+| `simmatrix()` | ~1× (66 µs → 77 µs) | — (BLAS fix: 9.9× at 153 s) | ✅ |
+| `crosscor()` | ~1× (2.31 ms → 2.39 ms) | — | ✅ |
+| `autocor()` | ~1× (5.71 ms → 5.03 ms) | — | ✅ |
 
 **Real-World Impact**: full 16-step pipeline on the 153 s reference file:
 30.74 s (MATLAB R2026a) → **5.26 s** from scratch / **2.67 s** chained
@@ -59,10 +61,9 @@ Julia is **≈ 12× faster on average** (geometric mean ratio 0.08×):
 | Benchmarks won | **182 of 182** (181 head-to-head + the 153 s `roughness` cell where MATLAB OOMs) ✅ |
 | Typical operator ratios | **0.01×–0.63×** (geometric mean ≈ 0.08×, i.e. ≈ 12×) |
 | Pipeline speedup (153 s file) | **5.9×** from scratch, **11.5×** chained |
-| Core-function micro-benchmarks | geometric mean **≈ 31×** (1 s inputs, warm JIT) |
+| Core-function micro-benchmarks (1 s, warm) | `novelty()` **≈ 46×** vs MATLAB (≈ 2.2× before/after) |
 | `simmatrix` (153 s file) | **0.17×** (9.9× over the pre-fix implementation) |
 | Largest single win | `events`: 10.35 s → 0.047 s (**219×**) |
-| Peak building-block speedup | `novelty()` **≈ 40,200×** (1 s input, warm JIT) |
 
 See the [**Benchmarks**](https://martinarielhartmann.github.io/MiningSuite.jl/benchmarks.html) page for detailed per-operator timings on seven audio files (2–153 s, WAV/AIFF/FLAC, mono/stereo), and [**MULTIFEATURE_OPTIMIZATION.md**](MULTIFEATURE_OPTIMIZATION.md) for optimization techniques.
 

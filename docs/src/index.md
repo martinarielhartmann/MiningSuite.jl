@@ -54,9 +54,9 @@ per-operator numbers on the [Validation](validation.md) page.
 - **Benchmarks** — faster than the MATLAB original on all **182**
   measured operator/file cells (181 head-to-head; the 153 s `roughness` cell
   OOMs in MATLAB). **Dec 2026 Optimization Campaign Results**:
-  - 1 s-input micro-benchmarks: `novelty()`: **≈ 40,200×**, `peaks()`: **13,490×**, `cepstrum()`: **1.65×**
+  - 1 s-input micro-benchmarks (warm): `novelty()`: **≈ 46×** vs MATLAB (≈ 2.2× before/after), `peaks()`: **≈ 1.3×** before/after
   - Full 16-step pipeline on the 153 s file: **5.9× faster** from scratch (11.5× chained)
-  - Memory: **160,000× fewer allocations** (peak), **0% GC overhead** (core functions)
+  - Memory: **≈ 2.6× less allocated** per `novelty()` call (109 KB → 42 KB, 1 s input, warm)
   - See [Benchmarks](benchmarks.md), [Performance Report](https://github.com/martinarielhartmann/MiningSuite.jl/blob/master/MULTIFEATURE_OPTIMIZATION.md)
 - **Validation** — per-operator agreement with MATLAB, usually at
   floating-point round-off level; see [Validation](validation.md).

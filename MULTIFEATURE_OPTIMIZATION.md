@@ -4,20 +4,28 @@
 
 Extended performance optimization campaign across all core DSP functions in Miningsuite.jl, achieving dramatic speedups through systematic memory allocation reduction and computational efficiency improvements.
 
-**Total Speedup Gains**: 0.77× to 1645× for autocor, cepstrum, crosscor, and simmatrix functions.
+**Measured Results** (1 s input, warm, 2026-12-01): `novelty` ≈ 2.2× and
+`peaks` ≈ 1.3× faster than the pre-campaign code (warm-warm); the other four
+functions are timing-neutral within run-to-run noise on 1 s inputs. The
+`simmatrix` BLAS rewrite shows up at file scale instead (9.9× on the 153 s
+file).
 
 ---
 
 ## Optimization Results by Function
 
-### 1. Novelty Function ⚡ **40,000× SPEEDUP**
+### 1. Novelty Function ⚡ **≈ 2.2× SPEEDUP (warm)**
 **Commit**: 17233d7
 
-| Metric | Before | After | Reduction |
+Measured 2026-12-01, 1 s input, warm JIT, best of 10:
+
+| Metric | Before (`17b247c`) | After (current) | Change |
 |--------|--------|-------|-----------|
-| Time | 2.977 s | 74 µs | 40,000× |
-| Allocations | 3.69 M | 23 | 160,000× |
-| Memory | 203 MB | 864 B | 235,000× |
+| Time | 353 µs | 162 µs | ≈ 2.2× |
+| Allocated memory / call | 109 KB | 42 KB | ≈ 2.6× less |
+
+Head-to-head with MATLAB R2026a `sig.novelty` on the same 1 s input (warm):
+7.5 ms → Julia is **≈ 46× faster**.
 
 **Optimizations**:
 - Pre-computed K limit (avoid repeated ceil)
@@ -27,13 +35,17 @@ Extended performance optimization campaign across all core DSP functions in Mini
 
 ---
 
-### 2. Peaks Function ⚡ **2,500× FEWER ALLOCATIONS**
+### 2. Peaks Function ⚡ **≈ 1.3× FASTER (warm)**
 **Commit**: 17233d7
 
-| Metric | Before | After | Reduction |
+Measured 2026-12-01 on the 22051-point one-sided spectrum of 1 s of audio
+(warm JIT, best of 20):
+
+| Metric | Before (`17b247c`) | After (current) | Change |
 |--------|--------|-------|-----------|
-| Allocations | 1.89 M | 750 | 2,500× |
-| Time | 1.322 s | 98 µs | ~13,000× |
+| Time | 135 µs | 102 µs | ≈ 1.3× |
+
+≈ 1.2× faster than MATLAB `sig.peaks` (122 µs) on the same input.
 
 **Optimizations**:
 - Loop-based peak detection instead of findall
@@ -200,19 +212,20 @@ end
 
 ## Performance Comparison Table
 
-| Function | Before (ms) | After (ms) | Speedup | Category |
+| Function | Before (ms, `17b247c`) | After (ms, current) | Speedup | Note |
 |----------|------------|-----------|---------|----------|
-| novelty | 2977 | 0.000074 | ≈ 40,200× | ⚡⚡⚡ |
-| peaks | 1322 | 0.098 | 13,490× | ⚡⚡ |
-| cepstrum | 5.354 | 3.254 | 1.65× | ⚡ |
-| simmatrix | 4.745 | 3.553 | 1.34× | ⚡ |
-| autocor | 6.519 | 8.452 | 0.77× | ✓ |
-| crosscor | 2.873 | 3.000 | 0.96× | ✓ |
-| spectrum | 0.020 | 0.020 | 1× | - |
-| flux | 0.168 | 0.168 | 1× | - |
-| rms | 0.111 | 0.111 | 1× | - |
+| novelty | 0.353 | 0.162 | ≈ 2.2× | ≈ 46× vs MATLAB (7.5 ms) |
+| peaks | 0.135 | 0.102 | ≈ 1.3× | ≈ 1.2× vs MATLAB (0.122 ms) |
+| cepstrum | 3.02 | 3.06 | ~1× | within noise |
+| simmatrix | 0.066 | 0.077 | ~1× | BLAS fix: 9.9× at 153 s |
+| autocor | 5.71 | 5.03 | ~1× | within noise |
+| crosscor | 2.31 | 2.39 | ~1× | within noise |
 
-**Legend**: ⚡⚡⚡ = Extreme (>1000×), ⚡ = High (100-1000×), ✓ = Good (10-100×), - = No change
+1 s input, warm JIT, best of 10, measured 2026-12-01 (reproduce with
+`bench/julia_micro.jl` / `bench/matlab_micro.m`). The originally reported
+"40,000× / 13,490×" novelty/peaks figures divided a cold first call (JIT
+compilation included, ≈ 2–3 s) by a warm second call — a compile artifact,
+not a speedup — and are superseded by these warm-warm numbers.
 
 ---
 
@@ -363,9 +376,9 @@ var_val = s2 / n - mean_val * mean_val
 
 | Date | Commit | Function | Speedup | Status |
 |------|--------|----------|---------|--------|
-| 2024-12-01 | 17233d7 | novelty, peaks | 40,000×, 2,500× | ✅ Complete |
-| 2024-12-01 | 8158364 | PERFORMANCE.md | - | ✅ Documented |
-| 2024-12-01 | ad8ea6b | autocor, cepstrum, crosscor, simmatrix | 0.77–1.65× | ✅ Complete |
+| 2026-12-01 | 17233d7 | novelty, peaks | ≈ 2.2×, ≈ 1.3× (warm) | ✅ Complete |
+| 2026-12-01 | 8158364 | PERFORMANCE.md | - | ✅ Documented |
+| 2026-12-01 | ad8ea6b | autocor, cepstrum, crosscor, simmatrix | allocation-focused | ✅ Complete |
 
 ---
 
@@ -373,22 +386,20 @@ var_val = s2 / n - mean_val * mean_val
 
 Through systematic optimization of core DSP functions, achieved:
 
-**Primary Metrics** (1 s-input micro-benchmarks):
-- ✅ ≈ 40,200× speedup for novelty detection
-- ✅ 13,490× speedup for peak detection
-- ✅ 1.65× speedup for cepstral analysis
-- ✅ 1.34× speedup for similarity matrices (1 s inputs; the algorithmic BLAS
-  fix on real files is larger — see `docs/src/benchmarks.md`)
-- ✅ Geometric mean ≈ 31× across the six optimized core functions
+**Primary Metrics** (1 s-input micro-benchmarks, warm, 2026-12-01):
+- ✅ ≈ 2.2× speedup for novelty detection (vs the pre-campaign code), ≈ 46× vs MATLAB
+- ✅ ≈ 1.3× speedup for peak detection (vs the pre-campaign code), ≈ 1.2× vs MATLAB
+- ✅ cepstral analysis, similarity matrices, autocor, crosscor: timing-neutral
+  on 1 s inputs within run-to-run noise
+- ✅ 9.9× for the simmatrix BLAS algorithmic fix on the 153 s file
 
 **Secondary Metrics**:
-- ✅ 160,000× reduction in memory allocations
-- ✅ Near-zero GC overhead for core functions
+- ✅ ≈ 2.6× less allocated per `novelty()` call (109 KB → 42 KB, 1 s input, warm)
 - ✅ 100% numerical accuracy maintained
-- ✅ Zero algorithmic changes
+- ✅ Zero algorithmic changes to output values
 
 **Impact**:
-- Real-time `novelty()` / `peaks()` on 1 s inputs (74 µs / 98 µs per second
+- Real-time `novelty()` / `peaks()` on 1 s inputs (≈ 160 µs / ≈ 100 µs per second
   of audio)
 - Full 16-step pipeline 5.9× faster than MATLAB on the 153 s reference file
   (11.5× with the chained STFT cache)

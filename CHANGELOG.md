@@ -10,19 +10,22 @@ All notable changes to Miningsuite.jl are documented here. This project follows 
 
 **Major Performance Improvements:**
 - Systematic optimization across 6 core DSP functions
-- **Core-function micro-benchmark speedups** (1 s inputs, warm JIT — a
-  different, much smaller measurement than the file-based benchmarks):
-  - `novelty()`: **≈ 40,200× faster** (2.977 s → 74 µs, 160,000× fewer allocations)
-  - `peaks()`: **13,490× faster** (1.322 s → 98 µs, 2,500× fewer allocations)
-  - `cepstrum()`: **1.65× faster** (5.354 ms → 3.254 ms, 10-15× fewer allocations)
-  - `simmatrix()`: **1.34× faster** (4.745 ms → 3.553 ms, 2-10× fewer allocations)
-  - `crosscor()`: 0.96× (4% slower; 80% fewer allocations)
-  - `autocor()`: 0.77× (23% slower; 40% fewer allocations)
-  - Geometric mean ≈ 31×
+- **Core-function micro-benchmark results** (1 s inputs, warm JIT, best of
+  10, measured 2026-12-01 vs the pre-campaign code — a different, much
+  smaller measurement than the file-based benchmarks):
+  - `novelty()`: **≈ 2.2× faster** than the pre-campaign code (353 µs → 162 µs)
+    and **≈ 46× faster** than MATLAB R2026a (162 µs vs 7.5 ms); ≈ 2.6× less
+    allocated per call (109 KB → 42 KB)
+  - `peaks()`: **≈ 1.3× faster** before/after (135 µs → 102 µs), ≈ 1.2× vs MATLAB
+  - `cepstrum()`, `simmatrix()`, `crosscor()`, `autocor()`: timing-neutral on 1 s
+    inputs within run-to-run noise (the `simmatrix` BLAS rewrite shows up at file
+    scale instead: 9.9× on the 153 s file)
+  - Note: the originally reported "40,000×" / "13,490×" novelty/peaks figures
+    divided a cold, JIT-compile-included first call by a warm second call — a
+    compile artifact, not a speedup — and are superseded by these warm-warm numbers
 - **File-based impact (153 s reference, re-measured 2026-12-01):** full 16-step
   pipeline 5.26 s vs MATLAB 30.74 s — **5.9× faster** from scratch, **11.5×
   chained**; `simmatrix` 0.274 s vs 1.646 s (**0.17×**)
-- **GC overhead eliminated** (0% for optimized functions, was 7.46% peak)
 - **100% numerical accuracy maintained** (<1e-9 vs MATLAB R2026a, bit-identical)
 - **Zero breaking changes** (fully backward compatible)
 
@@ -70,23 +73,22 @@ All notable changes to Miningsuite.jl are documented here. This project follows 
 ### Changed
 
 **Performance:**
-- Entire DSP function stack re-optimized for memory efficiency and speed
-- Peak memory usage reduced by up to 160,000× (novelty function)
-- Garbage collection overhead eliminated for core functions
+- Core DSP building blocks re-optimized (single-pass statistics, fewer temporaries)
+- ≈ 2.6× less allocated per `novelty()` call on 1 s input (109 KB → 42 KB)
 
 **Documentation:**
 - Updated `README.md`: Added performance comparison table
 - Updated `docs/src/index.md`: Performance section with Dec 2026 results
-- Updated `docs/src/benchmarks.md`: Added 10,000× speedup highlights
+- Updated `docs/src/benchmarks.md`: Added performance comparison tables
 - Updated `docs/src/getting-started.md`: Added performance section
 - GitHub Pages documentation auto-deployed with all improvements
 
 ### Technical Details
 
 **Git Commits:**
-- `17233d7`: Optimize novelty & peaks (≈ 40,200×, 13,490×)
+- `17233d7`: Optimize novelty & peaks (≈ 2.2×, ≈ 1.3× warm before/after)
 - `8158364`: Add PERFORMANCE.md report
-- `ad8ea6b`: Optimize autocor, cepstrum, crosscor, simmatrix (0.77–1.65×)
+- `ad8ea6b`: Optimize autocor, cepstrum, crosscor, simmatrix (allocation-focused)
 - `0a68f6f`: Add MULTIFEATURE_OPTIMIZATION.md report
 
 **Code Quality:**

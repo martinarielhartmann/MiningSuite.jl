@@ -140,8 +140,8 @@
 | Operator | Julia Time | MATLAB Time | Ratio | Status |
 |----------|-----------|------------|-------|--------|
 | spectrum (1s) | 0.020s | 0.065s | **0.31×** ✅ |
-| novelty (1s, building block) | 0.000074s | 2.977s | **≈ 40,200×** ✅ |
-| peaks (1s spectrum) | 0.000098s | 1.322s | **13,490×** ✅ |
+| novelty (1s, building block) | 0.162ms | 7.5ms | **≈ 46×** ✅ |
+| peaks (1s spectrum) | 0.102ms | 0.122ms | **≈ 1.2×** ✅ |
 | simmatrix (153s file) | 0.274s | 1.646s | **0.17×** ✅ |
 | chromagram | 0.005s | 0.080s | **0.06×** ✅ |
 | key analysis | 0.008s | 0.050s | **0.16×** ✅ |
@@ -253,7 +253,8 @@ see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-01).
 ### Performance: ✅ EXCEPTIONAL
 - All 181 head-to-head benchmark cells won (plus 1 OOM cell)
 - Typical operator ratios 0.01×–0.63× (geometric mean ≈ 0.08×, i.e. ≈ 12×)
-- Up to ≈ 40,200× on the novelty building block (1 s input, warm JIT)
+- ≈ 46× vs MATLAB on the novelty building block (1 s input, both warm;
+  ≈ 2.2× vs the pre-campaign code)
 
 ### Stability: ✅ ROCK SOLID
 - No crashes or segfaults
@@ -271,8 +272,8 @@ see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-01).
 All 1,470 tests pass with:
 - Perfect numerical accuracy (< 1e-9 error)
 - 100% MATLAB compatibility
-- Exceptional performance (5.9× faster on the 153 s full pipeline; up to
-  ≈ 40,200× on core building blocks)
+- Exceptional performance (5.9× faster on the 153 s full pipeline; ≈ 46×
+  faster than MATLAB on the novelty building block at 1 s)
 - Comprehensive feature coverage
 - Robust error handling
 

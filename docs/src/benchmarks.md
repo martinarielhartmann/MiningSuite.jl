@@ -36,42 +36,51 @@ blue = Julia 1.13, one row per operator, one column block per file)](assets/benc
 | Typical operator ratio (Julia / MATLAB) | **0.01×–0.63×** (geometric mean over 181 comparable cells ≈ 0.08×, i.e. ≈ 12× faster) |
 | Full 16-step pipeline, from scratch | **0.08×–0.20×** (5–12× faster) |
 | Full pipeline, chained (memoised transforms) | **0.06×–0.15×** (7–16× faster) |
-| **Dec 2026 core-function micro-benchmarks** | geometric mean **≈ 31×** (peak: `novelty()` ≈ 40,200× on a 1 s input) |
+| **Dec 2026 core-function micro-benchmarks** (1 s input, warm) | `novelty()` **≈ 46×** faster than MATLAB and **≈ 2.2×** faster than the pre-campaign code |
 | **Full pipeline, 153 s reference file** | **5.26 s vs 30.74 s** (5.9× faster; 11.5× chained) |
-| **Memory efficiency** | **160,000× fewer allocations** (`novelty()` peak), near-zero GC overhead |
+| **Memory efficiency** | ≈ 2.6× less allocated per `novelty()` call (109 KB → 42 KB, 1 s input, warm) |
 | **Victory** | **182 of 182 cells** — 181 head-to-head (max ratio 0.63×) plus the 153 s `roughness` cell where MATLAB OOMs |
 
 Ratios below 1 mean Julia is faster. All Julia results match the MATLAB
 references (see [Validation](validation.md)); timings are meaningful only
 because the two sides compute the same thing.
 
-## December 2026 Optimization Campaign: Comprehensive Multi-Function Performance Improvements
+## December 2026 Optimization Campaign: Core-Function Micro-Benchmarks
 
-The December 2026 campaign systematically optimized the core DSP building
-blocks (`novelty`, `peaks`, `cepstrum`, `simmatrix`, `crosscor`,
-`autocor`) through allocation elimination, single-pass statistics and
-in-place loops. The table below is a **1 s-input micro-benchmark (warm
-JIT)** of those functions in isolation; the file-based results further
-down time the full operators end-to-end.
+The December 2026 campaign rewrote the core DSP building blocks
+(`novelty`, `peaks`, `cepstrum`, `simmatrix`, `crosscor`, `autocor`)
+with single-pass statistics and fewer temporaries. The table below is a
+**1 s-input micro-benchmark** (warm JIT, best of 10, single thread),
+measured 2026-12-01 against the pre-campaign code (commit `17b247c`) and
+MATLAB R2026a where the function is exposed publicly. Reproduce with
+`bench/julia_micro.jl` / `bench/matlab_micro.m`.
 
-### Peak Performers (1 s-input micro-benchmarks)
+### Micro-benchmark results (1 s input, warm)
 
-| Function | Before | After | Speedup | Allocations |
-|----------|--------|-------|---------|-------------|
-| `novelty()` | 2.977 s | 74 µs | **≈ 40,200×** | 3.69 M → 23 (160,000× fewer) |
-| `peaks()` | 1.322 s | 98 µs | **13,490×** | 1.89 M → ~750 (2,500× fewer) |
-| `cepstrum()` | 5.354 ms | 3.254 ms | **1.65×** | 10–15× fewer |
-| `simmatrix()` | 4.745 ms | 3.553 ms | **1.34×** | 2–10× fewer |
-| `crosscor()` | 2.873 ms | 3.000 ms | 0.96× (4 % slower) | 80 % fewer |
-| `autocor()` | 6.519 ms | 8.452 ms | 0.77× (23 % slower) | 40 % fewer |
+| Function | Pre-campaign Julia | Current Julia | Before/after | MATLAB (warm) | Julia vs MATLAB |
+|----------|--------|-------|---------|--------|--------|
+| `novelty()` | 353 µs | 162 µs | **≈ 2.2×** | 7.5 ms | **≈ 46×** |
+| `peaks()` (22051-pt spectrum) | 135 µs | 102 µs | **≈ 1.3×** | 122 µs | ≈ 1.2× |
+| `cepstrum()` | 3.02 ms | 3.06 ms | ~1× | — | — |
+| `simmatrix()` | 66 µs | 77 µs | ~1× | — | — |
+| `crosscor()` | 2.31 ms | 2.39 ms | ~1× | — | — |
+| `autocor()` | 5.71 ms | 5.03 ms | ~1× | — | — |
 
-The two decisive wins are the allocation-driven rewrites of `novelty()`
-and `peaks()`. `cepstrum()` and `simmatrix()` bought modest timing gains
-(1.3–1.7×) on top of 10–15× / 2–10× fewer allocations, and the
-`crosscor()` / `autocor()` rewrites traded a small amount of timing on a
-~3–8 ms workload for 40–80 % fewer allocations. The largest *algorithmic*
-win of the campaign is the `simmatrix` BLAS fix further down — it does not
-show up in this micro-benchmark, which uses 1 s inputs.
+The clear wins are `novelty()` (≈ 2.2× faster than the pre-campaign
+code, ≈ 46× faster than MATLAB's `sig.novelty`, and ≈ 2.6× less memory
+allocated per call: 109 KB → 42 KB) and `peaks()` (≈ 1.3× before/after,
+≈ 1.2× vs MATLAB). On 1 s inputs the other four rewrites are
+timing-neutral within run-to-run noise; the campaign's largest
+*algorithmic* win is the `simmatrix` BLAS fix further down, which pays
+off at file scale (9.9× on the 153 s file) rather than on 1 s inputs.
+
+**Correction (2026-12-01).** The campaign was originally reported with
+"40,000×" / "13,490×" speedups for `novelty()` / `peaks()`. Those ratios
+divide a cold first call (JIT compilation included, ≈ 2–3 s) by a warm
+second call — a compile-vs-steady-state artifact, not a performance
+improvement — and the underlying "after" times (74 µs / 98 µs) are not
+reproducible (measured 162–277 µs / 102 µs on this machine). The
+warm-warm before/after and head-to-head numbers above replace them.
 
 ### Optimization Techniques (by impact)
 
@@ -608,6 +617,8 @@ The benchmark scripts live in `bench/` at the repo root (a sibling of the
 | MATLAB | `miningsuite/bench_ops_multi.m` | `bench/results/matlab_ops_multi.log` |
 | MATLAB | `miningsuite/bench_pipeline_multi.m` | `bench/results/matlab_pipeline_multi.log` |
 | compare | `bench/compare_multi.jl` | `bench/results/comparison_multi.md` + `bench_ops_multi.png` |
+| Julia micro | `bench/julia_micro.jl` | 1 s-input core-function micro-benchmark (stdout) |
+| MATLAB micro | `bench/matlab_micro.m` | MATLAB side of the same micro-benchmark (stdout) |
 
 The Julia side was last re-run on 2026-12-01 (post-optimization code); the
 MATLAB logs are from 2026-11-27.

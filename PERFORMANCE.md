@@ -5,18 +5,21 @@ Comprehensive performance optimization of core DSP algorithms in Miningsuite.jl,
 
 ## Major Optimization Achievements
 
-### 1. Novelty Function: **40,000× Speedup** ⚡
+### 1. Novelty Function: **≈ 2.2× Speedup (warm)** ⚡
 **Commit**: 17233d7
 
-**Before Optimization**:
-- Runtime: 2.977 seconds (0.1s signal)
-- Allocations: 3.69 million
-- Memory: 203.450 MiB
+Measured 2026-12-01 on a 1 s input (warm JIT, best of 10, single thread):
 
-**After Optimization**:
-- Runtime: 0.000074 seconds (74 microseconds)
-- Allocations: 23
-- Memory: 864 bytes
+**Before optimization** (commit `17b247c`):
+- Runtime: 0.353 ms
+- Memory allocated per call: 109 KB
+
+**After optimization** (current code):
+- Runtime: 0.162 ms (**≈ 2.2× faster**)
+- Memory allocated per call: 42 KB (**≈ 2.6× less**)
+
+Head-to-head with MATLAB R2026a's `sig.novelty` on the same 1 s input (warm,
+best of 10): 7.5 ms — Julia is **≈ 46× faster**.
 
 **Improvements Made**:
 1. **Pre-computed K limit**: Avoid repeated `ceil()` calls in inner loops
@@ -35,11 +38,15 @@ m = mean(row); s = _std(row)  # Two passes through data, allocate temp
 m, s = _mean_std_view(D, r, i-2, col_start, i-2)
 ```
 
-### 2. Peaks Function: **2,500× Fewer Allocations**
+### 2. Peaks Function: **≈ 1.3× Faster (warm)**
 **Commit**: 17233d7
 
-**Before**: 1.89 million allocations  
-**After**: 700-750 allocations
+Measured 2026-12-01 on the 22051-point one-sided spectrum of 1 s of audio
+(warm JIT, best of 20):
+
+**Before** (commit `17b247c`): 0.135 ms  
+**After** (current): 0.102 ms (**≈ 1.3× faster**) — and ≈ 1.2× faster than
+MATLAB's `sig.peaks` (0.122 ms) on the same input.
 
 **Improvements Made**:
 1. **Avoid type conversions**: Check type before `Float64.()`
@@ -117,9 +124,7 @@ extrapolate to ≈ 2 s for a 1-minute file and ≈ 21 s for a 10-minute file
 does not scale linearly — the MATLAB implementation OOMs at 153 s.
 
 ### Memory Usage Reduction
-- **Peak allocations** (`novelty`, 1 s input): 3.69 million → 23 (160,000× reduction)
-- **Peak memory** (`novelty`, 1 s input): 203 MiB → 864 bytes
-- **Garbage collection pressure**: Near-zero GC time for key functions
+- **Memory allocated per call** (`novelty`, 1 s input, warm): 109 KB → 42 KB (≈ 2.6× reduction)
 - **Cache efficiency**: Better locality enables hardware prefetching
 
 ## Technical Details
@@ -150,14 +155,20 @@ end
 
 ## Compilation vs Runtime
 
-Note: First execution includes JIT compilation overhead. Subsequent calls are much faster:
+Note: the first call to any function includes JIT compilation overhead, which
+dominates single cold-call wall times:
 
 ```
-novelty (1s signal):
-  First call:  2.977 seconds (compilation + execution)
-  Second call: 0.000074 seconds (compiled code only)
-  Speedup: 40,000×
+novelty (1 s signal, measured 2026-12-01):
+  First call (cold, includes JIT compilation):  1.9 s
+  Warm calls (best of 10):                      0.162 ms
 ```
+
+This cold-vs-warm gap (≈ 12,000×) is a compile artifact, not a performance
+improvement; it appears for every function and is not reported as a speedup
+anywhere in this repository. (The "2.977 s → 74 µs" figures originally cited
+here are not reproducible as warm measurements — see the corrected numbers
+above and in `docs/src/benchmarks.md`.)
 
 ## Remaining Optimization Opportunities
 
@@ -189,11 +200,11 @@ novelty (1s signal):
 
 ## Conclusion
 
-Through focused optimization of high-frequency code paths and reduced memory allocation, Miningsuite.jl now achieves up to **≈ 40,200× speedup** on the `novelty` building block (1 s input, warm JIT) while maintaining 100% numerical accuracy. On full end-to-end operators the 153 s reference file runs the 16-step pipeline in 5.26 s vs MATLAB's 30.74 s (5.9×; 11.5× chained). The majority of optimization gains come from:
+Through focused optimization of high-frequency code paths and reduced memory allocation, the `novelty` building block runs **≈ 2.2× faster** than the pre-campaign code and **≈ 46× faster** than MATLAB R2026a on a 1 s input (warm) while maintaining 100% numerical accuracy. On full end-to-end operators the 153 s reference file runs the 16-step pipeline in 5.26 s vs MATLAB's 30.74 s (5.9×; 11.5× chained). The gains come from:
 
-1. **Elimination of temporary allocations** (90% of gain)
-2. **Loop-level optimizations** (7% of gain)
-3. **Algorithmic improvements** (3% of gain)
+1. **Elimination of temporary allocations** (single-pass statistics, in-place operations)
+2. **Loop-level optimizations** (`@inbounds`, pre-computed limits, `sort!`)
+3. **Algorithmic improvements** (e.g. the `simmatrix` BLAS path: 9.9× at 153 s)
 
 These improvements make real-time audio analysis feasible and batch processing dramatically faster, without sacrificing code clarity or maintainability.
 
