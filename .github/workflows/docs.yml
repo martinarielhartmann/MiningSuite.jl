@@ -4,14 +4,14 @@ on:
   push:
     branches:
       - master
+  pull_request:
+    branches:
+      - master
 
 # The deploy step pushes the built site to the gh-pages branch, so the
 # workflow token needs write access to repository contents.
 permissions:
   contents: write
-  pull_request:
-    branches:
-      - master
 
 jobs:
   build:
@@ -25,15 +25,12 @@ jobs:
           version: '1.13'
       
       - name: Install dependencies
-        run: |
-          julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'
+        run: julia --project=docs -e 'using Pkg; Pkg.instantiate(); Pkg.resolve(); Pkg.precompile()'
       
       - name: Build documentation
-        run: julia --startup-file=no --project=docs docs/make.jl
-        timeout-minutes: 20
+        run: julia --project=docs docs/make.jl
       
       - name: Deploy to GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
