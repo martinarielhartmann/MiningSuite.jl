@@ -4,10 +4,10 @@
 
 Miningsuite.jl is **significantly faster** than the MATLAB original, especially after Dec 2026 optimization campaign:
 
-- **182 of 182 benchmark cells in Julia's favour** vs MATLAB R2026a (181 head-to-head, max ratio 0.63×, plus the 153 s `roughness` cell where MATLAB OOMs)
-- **1 s-input micro-benchmarks (warm)**: `novelty()` ≈ 46× faster than MATLAB (≈ 2.2× vs the pre-campaign code), `peaks()` ≈ 1.3× vs the pre-campaign code
-- **5.9× faster** on the 153 s reference pipeline from scratch (**11.5×** chained)
-- **≈ 2.6× less allocated** per `novelty()` call (109 KB → 42 KB, 1 s input, warm)
+- **182 of 182 benchmark cells in Julia's favour** vs MATLAB R2026a (181 head-to-head, max ratio 0.61×, plus the 153 s `roughness` cell where MATLAB OOMs)
+- **1 s-input micro-benchmarks (warm)**: `novelty()` ≈ 53× faster than MATLAB (≈ 2.7× vs the pre-campaign code), `peaks()` ≈ 1.3× vs the pre-campaign code
+- **5.7× faster** on the 153 s reference pipeline from scratch (**11.6×** chained)
+- **≈ 2.7× less allocated** per `novelty()` call (109 KB → 41 KB, 1 s input, warm)
 - **Real-time capable** — `novelty()` runs in ≈ 160 µs per second of audio
 
 See [Benchmarks](benchmarks.md) and [Performance Report](https://github.com/martinarielhartmann/MiningSuite.jl/blob/master/MULTIFEATURE_OPTIMIZATION.md) for details.

@@ -4,28 +4,28 @@
 
 Extended performance optimization campaign across all core DSP functions in Miningsuite.jl, achieving dramatic speedups through systematic memory allocation reduction and computational efficiency improvements.
 
-**Measured Results** (1 s input, warm, 2026-12-01): `novelty` ≈ 2.2× and
+**Measured Results** (1 s input, warm, 2026-12-02): `novelty` ≈ 2.7× and
 `peaks` ≈ 1.3× faster than the pre-campaign code (warm-warm); the other four
 functions are timing-neutral within run-to-run noise on 1 s inputs. The
-`simmatrix` BLAS rewrite shows up at file scale instead (9.9× on the 153 s
+`simmatrix` BLAS rewrite shows up at file scale instead (8.2× on the 153 s
 file).
 
 ---
 
 ## Optimization Results by Function
 
-### 1. Novelty Function ⚡ **≈ 2.2× SPEEDUP (warm)**
+### 1. Novelty Function ⚡ **≈ 2.7× SPEEDUP (warm)**
 **Commit**: 17233d7
 
-Measured 2026-12-01, 1 s input, warm JIT, best of 10:
+Measured 2026-12-02, 1 s input, warm JIT, best of 10:
 
 | Metric | Before (`17b247c`) | After (current) | Change |
 |--------|--------|-------|-----------|
-| Time | 353 µs | 162 µs | ≈ 2.2× |
-| Allocated memory / call | 109 KB | 42 KB | ≈ 2.6× less |
+| Time | 353 µs | 133 µs | ≈ 2.7× |
+| Allocated memory / call | 109 KB | 41 KB | ≈ 2.7× less |
 
 Head-to-head with MATLAB R2026a `sig.novelty` on the same 1 s input (warm):
-7.5 ms → Julia is **≈ 46× faster**.
+7.1 ms → Julia is **≈ 53× faster**.
 
 **Optimizations**:
 - Pre-computed K limit (avoid repeated ceil)
@@ -38,14 +38,14 @@ Head-to-head with MATLAB R2026a `sig.novelty` on the same 1 s input (warm):
 ### 2. Peaks Function ⚡ **≈ 1.3× FASTER (warm)**
 **Commit**: 17233d7
 
-Measured 2026-12-01 on the 22051-point one-sided spectrum of 1 s of audio
+Measured 2026-12-02 on the 22051-point one-sided spectrum of 1 s of audio
 (warm JIT, best of 20):
 
 | Metric | Before (`17b247c`) | After (current) | Change |
 |--------|--------|-------|-----------|
-| Time | 135 µs | 102 µs | ≈ 1.3× |
+| Time | 135 µs | 105 µs | ≈ 1.3× |
 
-≈ 1.2× faster than MATLAB `sig.peaks` (122 µs) on the same input.
+≈ 1.2× faster than MATLAB `sig.peaks` (125 µs) on the same input.
 
 **Optimizations**:
 - Loop-based peak detection instead of findall
@@ -214,14 +214,14 @@ end
 
 | Function | Before (ms, `17b247c`) | After (ms, current) | Speedup | Note |
 |----------|------------|-----------|---------|----------|
-| novelty | 0.353 | 0.162 | ≈ 2.2× | ≈ 46× vs MATLAB (7.5 ms) |
-| peaks | 0.135 | 0.102 | ≈ 1.3× | ≈ 1.2× vs MATLAB (0.122 ms) |
-| cepstrum | 3.02 | 3.06 | ~1× | within noise |
-| simmatrix | 0.066 | 0.077 | ~1× | BLAS fix: 9.9× at 153 s |
-| autocor | 5.71 | 5.03 | ~1× | within noise |
-| crosscor | 2.31 | 2.39 | ~1× | within noise |
+| novelty | 0.353 | 0.133 | ≈ 2.7× | ≈ 53× vs MATLAB (7.1 ms) |
+| peaks | 0.135 | 0.105 | ≈ 1.3× | ≈ 1.2× vs MATLAB (0.125 ms) |
+| cepstrum | 3.02 | 3.00 | ~1× | within noise |
+| simmatrix | 0.066 | 0.063 | ~1× | BLAS fix: 8.2× at 153 s |
+| autocor | 5.71 | 4.84 | ~1× | within noise |
+| crosscor | 2.31 | 2.19 | ~1× | within noise |
 
-1 s input, warm JIT, best of 10, measured 2026-12-01 (reproduce with
+1 s input, warm JIT, best of 10, measured 2026-12-02 (reproduce with
 `bench/julia_micro.jl` / `bench/matlab_micro.m`). The originally reported
 "40,000× / 13,490×" novelty/peaks figures divided a cold first call (JIT
 compilation included, ≈ 2–3 s) by a warm second call — a compile artifact,
@@ -233,16 +233,16 @@ not a speedup — and are superseded by these warm-warm numbers.
 
 ### Processing Times for Common Tasks
 
-**Reference: 153 s file (`beethoven.wav`) — measured 2026-12-01**
+**Reference: 153 s file (`beethoven.wav`) — measured 2026-12-02**
 (full operators end-to-end, single thread, caches cleared):
 
 | Task | MATLAB R2026a | Julia | Speedup |
 |------|---------------|-------|---------|
-| Full 16-step pipeline (from scratch) | 30.74 s | 5.26 s | 5.9× |
-| Full 16-step pipeline (chained, shared STFT) | 30.74 s | 2.67 s | 11.5× |
-| `tempo()` | 14.04 s | 2.01 s | 7.0× |
-| `simmatrix()` | 1.65 s | 0.27 s | 6.0× |
-| `events()` | 10.35 s | 0.047 s | 219× |
+| Full 16-step pipeline (from scratch) | 31.67 s | 5.58 s | 5.7× |
+| Full 16-step pipeline (chained, shared STFT) | 31.67 s | 2.74 s | 11.6× |
+| `tempo()` | 14.24 s | 2.07 s | 6.9× |
+| `simmatrix()` | 1.75 s | 0.33 s | 5.3× |
+| `events()` | 10.63 s | 0.054 s | 198× |
 
 Linear-complexity operators scale proportionally with duration (an hour of
 audio ≈ 24× this file, i.e. ≈ 2 minutes for the 16-step pipeline from
@@ -386,23 +386,23 @@ var_val = s2 / n - mean_val * mean_val
 
 Through systematic optimization of core DSP functions, achieved:
 
-**Primary Metrics** (1 s-input micro-benchmarks, warm, 2026-12-01):
-- ✅ ≈ 2.2× speedup for novelty detection (vs the pre-campaign code), ≈ 46× vs MATLAB
+**Primary Metrics** (1 s-input micro-benchmarks, warm, 2026-12-02):
+- ✅ ≈ 2.7× speedup for novelty detection (vs the pre-campaign code), ≈ 53× vs MATLAB
 - ✅ ≈ 1.3× speedup for peak detection (vs the pre-campaign code), ≈ 1.2× vs MATLAB
 - ✅ cepstral analysis, similarity matrices, autocor, crosscor: timing-neutral
   on 1 s inputs within run-to-run noise
-- ✅ 9.9× for the simmatrix BLAS algorithmic fix on the 153 s file
+- ✅ 8.2× for the simmatrix BLAS algorithmic fix on the 153 s file
 
 **Secondary Metrics**:
-- ✅ ≈ 2.6× less allocated per `novelty()` call (109 KB → 42 KB, 1 s input, warm)
+- ✅ ≈ 2.7× less allocated per `novelty()` call (109 KB → 41 KB, 1 s input, warm)
 - ✅ 100% numerical accuracy maintained
 - ✅ Zero algorithmic changes to output values
 
 **Impact**:
-- Real-time `novelty()` / `peaks()` on 1 s inputs (≈ 160 µs / ≈ 100 µs per second
+- Real-time `novelty()` / `peaks()` on 1 s inputs (≈ 133 µs / ≈ 105 µs per second
   of audio)
-- Full 16-step pipeline 5.9× faster than MATLAB on the 153 s reference file
-  (11.5× with the chained STFT cache)
+- Full 16-step pipeline 5.7× faster than MATLAB on the 153 s reference file
+  (11.6× with the chained STFT cache)
 - Production-ready code
 
 ---
@@ -416,6 +416,6 @@ Through systematic optimization of core DSP functions, achieved:
 
 ---
 
-Generated: December 1, 2024
+Generated: December 1, 2026 (numbers re-measured December 2, 2026)
 Commits: 17233d7, 8158364, ad8ea6b
 Test Status: ✅ All 171 validation tests passing

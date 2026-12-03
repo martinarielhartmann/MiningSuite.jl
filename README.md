@@ -32,38 +32,38 @@ The [docs site](https://martinarielhartmann.github.io/MiningSuite.jl) includes:
 **Latest Optimization Campaign (Dec 2026)**: the core DSP building blocks
 (`novelty`, `peaks`, `cepstrum`, `simmatrix`, `crosscor`, `autocor`) were
 rewritten with single-pass statistics and fewer temporaries. Numbers below
-are **1 s-input micro-benchmarks (warm JIT)** measured 2026-12-01 against
+are **1 s-input micro-benchmarks (warm JIT)** measured 2026-12-02 against
 the pre-campaign code and against MATLAB R2026a where the function is
 exposed publicly:
 
 | Function | Before/after (Julia) | vs MATLAB (1 s, both warm) | Status |
 |----------|---------|------------------|--------|
-| `novelty()` | **≈ 2.2×** (353 µs → 162 µs) | **≈ 46×** (162 µs vs 7.5 ms) | ✅ |
-| `peaks()` | **≈ 1.3×** (135 µs → 102 µs) | ≈ 1.2× (102 µs vs 122 µs) | ✅ |
-| `cepstrum()` | ~1× (3.02 ms → 3.06 ms) | — | ✅ |
-| `simmatrix()` | ~1× (66 µs → 77 µs) | — (BLAS fix: 9.9× at 153 s) | ✅ |
-| `crosscor()` | ~1× (2.31 ms → 2.39 ms) | — | ✅ |
-| `autocor()` | ~1× (5.71 ms → 5.03 ms) | — | ✅ |
+| `novelty()` | **≈ 2.7×** (353 µs → 133 µs) | **≈ 53×** (133 µs vs 7.1 ms) | ✅ |
+| `peaks()` | **≈ 1.3×** (135 µs → 105 µs) | ≈ 1.2× (105 µs vs 125 µs) | ✅ |
+| `cepstrum()` | ~1× (3.02 ms → 3.00 ms) | — | ✅ |
+| `simmatrix()` | ~1× (66 µs → 63 µs) | — (BLAS fix: 8.2× at 153 s) | ✅ |
+| `crosscor()` | ~1× (2.31 ms → 2.19 ms) | — | ✅ |
+| `autocor()` | ~1× (5.71 ms → 4.84 ms) | — | ✅ |
 
 **Real-World Impact**: full 16-step pipeline on the 153 s reference file:
-30.74 s (MATLAB R2026a) → **5.26 s** from scratch / **2.67 s** chained
-(**5.9× / 11.5×** faster).
+31.67 s (MATLAB R2026a) → **5.58 s** from scratch / **2.74 s** chained
+(**5.7× / 11.6×** faster).
 
 ---
 
 ### Overall Performance vs MATLAB
 
-Across the 26-operator, seven-file benchmark suite (re-measured 2026-12-01),
-Julia is **≈ 12× faster on average** (geometric mean ratio 0.08×):
+Across the 26-operator, seven-file benchmark suite (re-measured 2026-12-02),
+Julia is **≈ 12× faster on average** (geometric mean ratio 0.09×):
 
 | Metric | Value |
 |--------|-------|
 | Benchmarks won | **182 of 182** (181 head-to-head + the 153 s `roughness` cell where MATLAB OOMs) ✅ |
-| Typical operator ratios | **0.01×–0.63×** (geometric mean ≈ 0.08×, i.e. ≈ 12×) |
-| Pipeline speedup (153 s file) | **5.9×** from scratch, **11.5×** chained |
-| Core-function micro-benchmarks (1 s, warm) | `novelty()` **≈ 46×** vs MATLAB (≈ 2.2× before/after) |
-| `simmatrix` (153 s file) | **0.17×** (9.9× over the pre-fix implementation) |
-| Largest single win | `events`: 10.35 s → 0.047 s (**219×**) |
+| Typical operator ratios | **0.00×–0.61×** (geometric mean ≈ 0.09×, i.e. ≈ 12×) |
+| Pipeline speedup (153 s file) | **5.7×** from scratch, **11.6×** chained |
+| Core-function micro-benchmarks (1 s, warm) | `novelty()` **≈ 53×** vs MATLAB (≈ 2.7× before/after) |
+| `simmatrix` (153 s file) | **0.19×** (8.2× over the pre-fix implementation) |
+| Largest single win | `events`: 10.63 s → 0.054 s (**198×**) |
 
 See the [**Benchmarks**](https://martinarielhartmann.github.io/MiningSuite.jl/benchmarks.html) page for detailed per-operator timings on seven audio files (2–153 s, WAV/AIFF/FLAC, mono/stereo), and [**MULTIFEATURE_OPTIMIZATION.md**](MULTIFEATURE_OPTIMIZATION.md) for optimization techniques.
 

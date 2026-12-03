@@ -5,21 +5,21 @@ Comprehensive performance optimization of core DSP algorithms in Miningsuite.jl,
 
 ## Major Optimization Achievements
 
-### 1. Novelty Function: **≈ 2.2× Speedup (warm)** ⚡
+### 1. Novelty Function: **≈ 2.7× Speedup (warm)** ⚡
 **Commit**: 17233d7
 
-Measured 2026-12-01 on a 1 s input (warm JIT, best of 10, single thread):
+Measured 2026-12-02 on a 1 s input (warm JIT, best of 10, single thread):
 
 **Before optimization** (commit `17b247c`):
 - Runtime: 0.353 ms
 - Memory allocated per call: 109 KB
 
 **After optimization** (current code):
-- Runtime: 0.162 ms (**≈ 2.2× faster**)
-- Memory allocated per call: 42 KB (**≈ 2.6× less**)
+- Runtime: 0.133 ms (**≈ 2.7× faster**)
+- Memory allocated per call: 41 KB (**≈ 2.7× less**)
 
 Head-to-head with MATLAB R2026a's `sig.novelty` on the same 1 s input (warm,
-best of 10): 7.5 ms — Julia is **≈ 46× faster**.
+best of 10): 7.1 ms — Julia is **≈ 53× faster**.
 
 **Improvements Made**:
 1. **Pre-computed K limit**: Avoid repeated `ceil()` calls in inner loops
@@ -41,12 +41,12 @@ m, s = _mean_std_view(D, r, i-2, col_start, i-2)
 ### 2. Peaks Function: **≈ 1.3× Faster (warm)**
 **Commit**: 17233d7
 
-Measured 2026-12-01 on the 22051-point one-sided spectrum of 1 s of audio
+Measured 2026-12-02 on the 22051-point one-sided spectrum of 1 s of audio
 (warm JIT, best of 20):
 
 **Before** (commit `17b247c`): 0.135 ms  
-**After** (current): 0.102 ms (**≈ 1.3× faster**) — and ≈ 1.2× faster than
-MATLAB's `sig.peaks` (0.122 ms) on the same input.
+**After** (current): 0.105 ms (**≈ 1.3× faster**) — and ≈ 1.2× faster than
+MATLAB's `sig.peaks` (0.125 ms) on the same input.
 
 **Improvements Made**:
 1. **Avoid type conversions**: Check type before `Float64.()`
@@ -112,11 +112,11 @@ sort!(p)  # In-place
 
 ### Real-World Scenarios
 
-**Reference: 153 s file (`beethoven.wav`) — measured 2026-12-01** (full
+**Reference: 153 s file (`beethoven.wav`) — measured 2026-12-02** (full
 operators end-to-end, single thread, caches cleared):
-- Full 16-step pipeline, from scratch: MATLAB 30.74 s → Julia **5.26 s (5.9×)**
-- Full 16-step pipeline, chained (shared STFT cache): **2.67 s (11.5×)**
-- `tempo()`: 14.04 s → 2.01 s (7.0×); `simmatrix()`: 1.65 s → 0.27 s (6.0×)
+- Full 16-step pipeline, from scratch: MATLAB 31.67 s → Julia **5.58 s (5.7×)**
+- Full 16-step pipeline, chained (shared STFT cache): **2.74 s (11.6×)**
+- `tempo()`: 14.24 s → 2.07 s (6.9×); `simmatrix()`: 1.75 s → 0.33 s (5.3×)
 
 Linear-complexity operators scale proportionally with duration, so these
 extrapolate to ≈ 2 s for a 1-minute file and ≈ 21 s for a 10-minute file
@@ -124,7 +124,7 @@ extrapolate to ≈ 2 s for a 1-minute file and ≈ 21 s for a 10-minute file
 does not scale linearly — the MATLAB implementation OOMs at 153 s.
 
 ### Memory Usage Reduction
-- **Memory allocated per call** (`novelty`, 1 s input, warm): 109 KB → 42 KB (≈ 2.6× reduction)
+- **Memory allocated per call** (`novelty`, 1 s input, warm): 109 KB → 41 KB (≈ 2.7× reduction)
 - **Cache efficiency**: Better locality enables hardware prefetching
 
 ## Technical Details
@@ -159,12 +159,12 @@ Note: the first call to any function includes JIT compilation overhead, which
 dominates single cold-call wall times:
 
 ```
-novelty (1 s signal, measured 2026-12-01):
+novelty (1 s signal, measured 2026-12-02):
   First call (cold, includes JIT compilation):  1.9 s
-  Warm calls (best of 10):                      0.162 ms
+  Warm calls (best of 10):                      0.133 ms
 ```
 
-This cold-vs-warm gap (≈ 12,000×) is a compile artifact, not a performance
+This cold-vs-warm gap (≈ 14,000×) is a compile artifact, not a performance
 improvement; it appears for every function and is not reported as a speedup
 anywhere in this repository. (The "2.977 s → 74 µs" figures originally cited
 here are not reproducible as warm measurements — see the corrected numbers
@@ -175,7 +175,7 @@ above and in `docs/src/benchmarks.md`.)
 ### High Priority (Medium Effort)
 1. ~~**Simmatrix**: Replace cosine similarity loop with BLAS `gemm`~~ — done
    2026-12-01 (commit `f908b69`): the default cosine case now uses the BLAS
-   `S' * S` full-matrix path (2.706 s → 0.274 s on the 153 s file)
+   `S' * S` full-matrix path (2.706 s → 0.330 s, i.e. 8.2×, on the 153 s file)
 2. **Filtering**: Use in-place IIR filter operations
 3. **Autocorrelation**: Parallelize FFT computation with `Threads.@threads`
 
@@ -200,16 +200,16 @@ above and in `docs/src/benchmarks.md`.)
 
 ## Conclusion
 
-Through focused optimization of high-frequency code paths and reduced memory allocation, the `novelty` building block runs **≈ 2.2× faster** than the pre-campaign code and **≈ 46× faster** than MATLAB R2026a on a 1 s input (warm) while maintaining 100% numerical accuracy. On full end-to-end operators the 153 s reference file runs the 16-step pipeline in 5.26 s vs MATLAB's 30.74 s (5.9×; 11.5× chained). The gains come from:
+Through focused optimization of high-frequency code paths and reduced memory allocation, the `novelty` building block runs **≈ 2.7× faster** than the pre-campaign code and **≈ 53× faster** than MATLAB R2026a on a 1 s input (warm) while maintaining 100% numerical accuracy. On full end-to-end operators the 153 s reference file runs the 16-step pipeline in 5.58 s vs MATLAB's 31.67 s (5.7×; 11.6× chained). The gains come from:
 
 1. **Elimination of temporary allocations** (single-pass statistics, in-place operations)
 2. **Loop-level optimizations** (`@inbounds`, pre-computed limits, `sort!`)
-3. **Algorithmic improvements** (e.g. the `simmatrix` BLAS path: 9.9× at 153 s)
+3. **Algorithmic improvements** (e.g. the `simmatrix` BLAS path: 8.2× at 153 s)
 
 These improvements make real-time audio analysis feasible and batch processing dramatically faster, without sacrificing code clarity or maintainability.
 
 ---
 
 **Commit**: 17233d7  
-**Date**: December 1, 2026  
+**Date**: December 1, 2026 (numbers re-measured December 2, 2026)  
 **Status**: Production Ready ✅

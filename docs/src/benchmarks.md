@@ -1,13 +1,14 @@
 # Benchmarks: MATLAB vs Julia
 
-> **Note (regenerated 2026-12-01):** The Julia columns below were re-run on
-> 2026-12-01 with the **post-optimization** code (commits `17233d7`,
-> `ad8ea6b`, `f908b69`); the MATLAB columns are the R2026a runs of
-> 2026-11-27. The speedups quoted in the "December 2026 Optimization
+> **Note (regenerated 2026-12-02):** The Julia and MATLAB columns below were
+> re-run back to back on 2026-12-02: Julia with the **post-optimization**
+> code (commits `17233d7`, `ad8ea6b`, `f908b69`), MATLAB R2026a. The
+> speedups quoted in the "December 2026 Optimization
 > Campaign" section are micro-benchmarks of the optimized building blocks
 > (1 s synthetic inputs, warm JIT) — a different, much smaller measurement
 > than the file-based table below, where the full operator (including the
-> STFT) is timed. See [EXHAUSTIVE_TEST_REPORT.md](EXHAUSTIVE_TEST_REPORT.md)
+> STFT) is timed. See
+> [EXHAUSTIVE_TEST_REPORT.md](https://github.com/martinarielhartmann/MiningSuite.jl/blob/master/EXHAUSTIVE_TEST_REPORT.md)
 > for validation results (1,470/1,470 tests pass).
 
 ---
@@ -32,14 +33,14 @@ blue = Julia 1.13, one row per operator, one column block per file)](assets/benc
 
 | | |
 |---|---|
-| Data status | Re-generated 2026-12-01 with the post-optimization Julia code; MATLAB side is the 2026-11-27 R2026a run |
-| Typical operator ratio (Julia / MATLAB) | **0.01×–0.63×** (geometric mean over 181 comparable cells ≈ 0.08×, i.e. ≈ 12× faster) |
-| Full 16-step pipeline, from scratch | **0.08×–0.20×** (5–12× faster) |
-| Full pipeline, chained (memoised transforms) | **0.06×–0.15×** (7–16× faster) |
-| **Dec 2026 core-function micro-benchmarks** (1 s input, warm) | `novelty()` **≈ 46×** faster than MATLAB and **≈ 2.2×** faster than the pre-campaign code |
-| **Full pipeline, 153 s reference file** | **5.26 s vs 30.74 s** (5.9× faster; 11.5× chained) |
-| **Memory efficiency** | ≈ 2.6× less allocated per `novelty()` call (109 KB → 42 KB, 1 s input, warm) |
-| **Victory** | **182 of 182 cells** — 181 head-to-head (max ratio 0.63×) plus the 153 s `roughness` cell where MATLAB OOMs |
+| Data status | Re-generated 2026-12-02 with both sides re-run back to back: Julia post-optimization code and MATLAB R2026a |
+| Typical operator ratio (Julia / MATLAB) | **0.00×–0.61×** (geometric mean over 181 comparable cells ≈ 0.09×, i.e. ≈ 12× faster) |
+| Full 16-step pipeline, from scratch | **0.08×–0.19×** (5–13× faster) |
+| Full pipeline, chained (memoised transforms) | **0.07×–0.14×** (7–15× faster) |
+| **Dec 2026 core-function micro-benchmarks** (1 s input, warm) | `novelty()` **≈ 53×** faster than MATLAB and **≈ 2.7×** faster than the pre-campaign code |
+| **Full pipeline, 153 s reference file** | **5.58 s vs 31.67 s** (5.7× faster; 11.6× chained) |
+| **Memory efficiency** | ≈ 2.7× less allocated per `novelty()` call (109 KB → 41 KB, 1 s input, warm) |
+| **Victory** | **182 of 182 cells** — 181 head-to-head (max ratio 0.61×) plus the 153 s `roughness` cell where MATLAB OOMs |
 
 Ratios below 1 mean Julia is faster. All Julia results match the MATLAB
 references (see [Validation](validation.md)); timings are meaningful only
@@ -51,7 +52,7 @@ The December 2026 campaign rewrote the core DSP building blocks
 (`novelty`, `peaks`, `cepstrum`, `simmatrix`, `crosscor`, `autocor`)
 with single-pass statistics and fewer temporaries. The table below is a
 **1 s-input micro-benchmark** (warm JIT, best of 10, single thread),
-measured 2026-12-01 against the pre-campaign code (commit `17b247c`) and
+measured 2026-12-02 against the pre-campaign code (commit `17b247c`) and
 MATLAB R2026a where the function is exposed publicly. Reproduce with
 `bench/julia_micro.jl` / `bench/matlab_micro.m`.
 
@@ -59,27 +60,27 @@ MATLAB R2026a where the function is exposed publicly. Reproduce with
 
 | Function | Pre-campaign Julia | Current Julia | Before/after | MATLAB (warm) | Julia vs MATLAB |
 |----------|--------|-------|---------|--------|--------|
-| `novelty()` | 353 µs | 162 µs | **≈ 2.2×** | 7.5 ms | **≈ 46×** |
-| `peaks()` (22051-pt spectrum) | 135 µs | 102 µs | **≈ 1.3×** | 122 µs | ≈ 1.2× |
-| `cepstrum()` | 3.02 ms | 3.06 ms | ~1× | — | — |
-| `simmatrix()` | 66 µs | 77 µs | ~1× | — | — |
-| `crosscor()` | 2.31 ms | 2.39 ms | ~1× | — | — |
-| `autocor()` | 5.71 ms | 5.03 ms | ~1× | — | — |
+| `novelty()` | 353 µs | 133 µs | **≈ 2.7×** | 7.1 ms | **≈ 53×** |
+| `peaks()` (22051-pt spectrum) | 135 µs | 105 µs | **≈ 1.3×** | 125 µs | ≈ 1.2× |
+| `cepstrum()` | 3.02 ms | 3.00 ms | ~1× | — | — |
+| `simmatrix()` | 66 µs | 63 µs | ~1× | — | — |
+| `crosscor()` | 2.31 ms | 2.19 ms | ~1× | — | — |
+| `autocor()` | 5.71 ms | 4.84 ms | ~1× | — | — |
 
-The clear wins are `novelty()` (≈ 2.2× faster than the pre-campaign
-code, ≈ 46× faster than MATLAB's `sig.novelty`, and ≈ 2.6× less memory
-allocated per call: 109 KB → 42 KB) and `peaks()` (≈ 1.3× before/after,
+The clear wins are `novelty()` (≈ 2.7× faster than the pre-campaign
+code, ≈ 53× faster than MATLAB's `sig.novelty`, and ≈ 2.7× less memory
+allocated per call: 109 KB → 41 KB) and `peaks()` (≈ 1.3× before/after,
 ≈ 1.2× vs MATLAB). On 1 s inputs the other four rewrites are
 timing-neutral within run-to-run noise; the campaign's largest
 *algorithmic* win is the `simmatrix` BLAS fix further down, which pays
-off at file scale (9.9× on the 153 s file) rather than on 1 s inputs.
+off at file scale (8.2× on the 153 s file) rather than on 1 s inputs.
 
 **Correction (2026-12-01).** The campaign was originally reported with
 "40,000×" / "13,490×" speedups for `novelty()` / `peaks()`. Those ratios
 divide a cold first call (JIT compilation included, ≈ 2–3 s) by a warm
 second call — a compile-vs-steady-state artifact, not a performance
 improvement — and the underlying "after" times (74 µs / 98 µs) are not
-reproducible (measured 162–277 µs / 102 µs on this machine). The
+reproducible (measured 133–277 µs / 102–105 µs on this machine). The
 warm-warm before/after and head-to-head numbers above replace them.
 
 ### Optimization Techniques (by impact)
@@ -111,14 +112,14 @@ Measured on the 153 s reference file (from the file-based table below):
 
 | Scenario | MATLAB R2026a | Julia | Speedup |
 |----------|---------------|-------|---------|
-| Full 16-step pipeline, from scratch | 30.74 s | 5.26 s | **5.9×** |
-| Full pipeline, chained (shared STFT cache) | 30.74 s | 2.67 s | **11.5×** |
-| `tempo()` alone | 14.04 s | 2.01 s | **7.0×** |
-| `simmatrix()` alone | 1.65 s | 0.27 s | **6.0×** |
+| Full 16-step pipeline, from scratch | 31.67 s | 5.58 s | **5.7×** |
+| Full pipeline, chained (shared STFT cache) | 31.67 s | 2.74 s | **11.6×** |
+| `tempo()` alone | 14.24 s | 2.07 s | **6.9×** |
+| `simmatrix()` alone | 1.75 s | 0.33 s | **5.3×** |
 
 For longer audio the linear-complexity operators scale proportionally (an
 hour of audio is ≈ 24× the 153 s reference duration). `roughness` is O(N²)
-in peak count and does not scale linearly: at 153 s it already takes 74 s
+in peak count and does not scale linearly: at 153 s it already takes ≈ 75 s
 in Julia, and the MATLAB implementation OOMs (~400 GB for the distance
 matrix), so it is not comparable at that scale.
 
@@ -126,9 +127,9 @@ See [MULTIFEATURE_OPTIMIZATION.md](https://github.com/martinarielhartmann/Mining
 
 ---
 
-The `simmatrix` operator (similarity/distance matrix) was running at 1.64×
+The `simmatrix` operator (similarity/distance matrix) was running at ≈ 1.55×
 *slower* than MATLAB on the 153 s `beethoven.wav` file (6,114 STFT frames):
-2.706 s vs MATLAB's 1.646 s. Root cause: the implementation used nested
+2.706 s vs MATLAB's 1.750 s. Root cause: the implementation used nested
 loops with per-frame dot products (`sim[i, j] = dot(...)`), which loses to
 MATLAB's BLAS-based algorithm due to O(l²) poor cache efficiency.
 
@@ -150,8 +151,8 @@ sim = S' * S  # BLAS gemm: computes all pairwise dot products efficiently
 sim .*= inv_n .* inv_n'  # normalize
 ```
 
-**Result**: `simmatrix` on the 153 s file now runs at **0.17×
-Julia/MATLAB** (0.274 s vs MATLAB's 1.646 s) — a **9.9× speedup** over the
+**Result**: `simmatrix` on the 153 s file now runs at **0.19×
+Julia/MATLAB** (0.330 s vs MATLAB's 1.750 s) — an **8.2× speedup** over the
 pre-fix loop implementation (2.706 s), and the only operator that went from
 losing to winning at 153 s scale.
 
@@ -203,7 +204,7 @@ because the two sides compute the same thing.
   the number N of full-spectrum peaks: N = 91,589 for `beethoven.wav`,
   where MATLAB's matrix implementation would need ~400 GB of RAM and is not
   run (hence the "—" cell in the table below); Julia's memory-frugal loop
-  (O(N) memory) computes the same scalar in 74 s.
+  (O(N) memory) computes the same scalar in ≈ 75 s.
 * **`beethoven.mp3` itself is excluded** — R2026a's `audioread` truncates
   it (4,999,998 of 6,740,420 samples) and several operators crash on the
   short read, so the `mpg123`-decoded WAV is used to keep both sides on the
@@ -224,32 +225,32 @@ duration can be read across a row.
 
 | operator | 2 s AIFF | 2 s FLAC | 4 s ragtime | 12 s voice | 13 s test | 32 s george | 153 s beethoven |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `spectrum` | 0.11× | 0.05× | 0.08× | 0.15× | 0.12× | 0.15× | 0.28× |
-| `centroid` | 0.02× | 0.01× | 0.03× | 0.07× | 0.04× | 0.10× | 0.06× |
-| `rolloff` | 0.09× | 0.05× | 0.08× | 0.16× | 0.12× | 0.15× | 0.26× |
-| `spread` | 0.10× | 0.06× | 0.10× | 0.18× | 0.15× | 0.19× | 0.28× |
-| `flatness` | 0.16× | 0.22× | 0.23× | 0.36× | 0.31× | 0.31× | 0.36× |
+| `spectrum` | 0.13× | 0.05× | 0.09× | 0.26× | 0.12× | 0.22× | 0.28× |
+| `centroid` | 0.01× | 0.01× | 0.03× | 0.07× | 0.05× | 0.11× | 0.06× |
+| `rolloff` | 0.09× | 0.05× | 0.10× | 0.16× | 0.11× | 0.19× | 0.28× |
+| `spread` | 0.08× | 0.06× | 0.10× | 0.20× | 0.14× | 0.24× | 0.30× |
+| `flatness` | 0.19× | 0.15× | 0.24× | 0.40× | 0.31× | 0.46× | 0.34× |
 | `rms` | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× |
-| `flux` | 0.05× | 0.10× | 0.12× | 0.08× | 0.12× | 0.09× | 0.11× |
-| `onsets` | 0.04× | 0.09× | 0.14× | 0.08× | 0.11× | 0.10× | 0.11× |
-| `mfcc` | 0.04× | 0.04× | 0.05× | 0.05× | 0.06× | 0.06× | 0.16× |
-| `chromagram` | 0.05× | 0.04× | 0.07× | 0.14× | 0.12× | 0.15× | 0.23× |
-| `keystrength` | 0.04× | 0.03× | 0.06× | 0.11× | 0.11× | 0.14× | 0.24× |
-| `key` | 0.03× | 0.03× | 0.05× | 0.12× | 0.10× | 0.14× | 0.23× |
-| `keysom` | 0.03× | 0.03× | 0.05× | 0.10× | 0.09× | 0.13× | 0.22× |
-| `entropy` | 0.12× | 0.10× | 0.19× | 0.29× | 0.24× | 0.26× | 0.32× |
-| `kurtosis` | 0.06× | 0.06× | 0.09× | 0.17× | 0.17× | 0.19× | 0.28× |
-| `skewness` | 0.06× | 0.07× | 0.09× | 0.19× | 0.14× | 0.19× | 0.26× |
-| `envelope` | 0.05× | 0.16× | 0.09× | 0.16× | 0.11× | 0.20× | 0.28× |
-| `cepstrum` | 0.25× | 0.28× | 0.32× | 0.45× | 0.35× | 0.49× | 0.44× |
-| `simmatrix` | 0.03× | 0.04× | 0.09× | 0.19× | 0.11× | 0.13× | 0.17× |
-| `events` | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× |
-| `tempo` | 0.22× | 0.12× | 0.13× | 0.11× | 0.16× | 0.21× | 0.14× |
-| `pitch` | 0.07× | 0.18× | 0.15× | 0.21× | 0.18× | 0.24× | 0.27× |
-| `brightness` | 0.06× | 0.06× | 0.08× | 0.13× | 0.16× | 0.17× | 0.29× |
-| `majorness` | 0.04× | 0.04× | 0.07× | 0.10× | 0.11× | 0.15× | 0.26× |
-| `tonalcentroid` | 0.05× | 0.05× | 0.17× | 0.11× | 0.11× | 0.15× | 0.25× |
-| `roughness` | 0.06× | 0.06× | 0.33× | 0.63× | 0.14× | 0.55× | — |
+| `flux` | 0.08× | 0.10× | 0.11× | 0.08× | 0.08× | 0.11× | 0.11× |
+| `onsets` | 0.05× | 0.10× | 0.09× | 0.11× | 0.07× | 0.11× | 0.12× |
+| `mfcc` | 0.04× | 0.04× | 0.12× | 0.06× | 0.05× | 0.06× | 0.16× |
+| `chromagram` | 0.08× | 0.04× | 0.15× | 0.14× | 0.10× | 0.20× | 0.24× |
+| `keystrength` | 0.04× | 0.04× | 0.07× | 0.14× | 0.10× | 0.17× | 0.19× |
+| `key` | 0.03× | 0.03× | 0.06× | 0.15× | 0.08× | 0.17× | 0.22× |
+| `keysom` | 0.04× | 0.03× | 0.05× | 0.11× | 0.08× | 0.17× | 0.24× |
+| `entropy` | 0.12× | 0.10× | 0.17× | 0.29× | 0.20× | 0.36× | 0.28× |
+| `kurtosis` | 0.06× | 0.06× | 0.11× | 0.19× | 0.13× | 0.25× | 0.27× |
+| `skewness` | 0.06× | 0.06× | 0.11× | 0.21× | 0.11× | 0.27× | 0.27× |
+| `envelope` | 0.05× | 0.05× | 0.09× | 0.15× | 0.11× | 0.20× | 0.27× |
+| `cepstrum` | 0.27× | 0.30× | 0.34× | 0.56× | 0.29× | 0.59× | 0.50× |
+| `simmatrix` | 0.03× | 0.06× | 0.10× | 0.16× | 0.10× | 0.16× | 0.19× |
+| `events` | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× | 0.00× | 0.01× |
+| `tempo` | 0.17× | 0.14× | 0.13× | 0.13× | 0.23× | 0.22× | 0.15× |
+| `pitch` | 0.08× | 0.22× | 0.16× | 0.25× | 0.17× | 0.21× | 0.26× |
+| `brightness` | 0.05× | 0.06× | 0.12× | 0.18× | 0.17× | 0.22× | 0.30× |
+| `majorness` | 0.04× | 0.04× | 0.08× | 0.12× | 0.11× | 0.17× | 0.25× |
+| `tonalcentroid` | 0.05× | 0.05× | 0.07× | 0.18× | 0.12× | 0.18× | 0.25× |
+| `roughness` | 0.14× | 0.07× | 0.40× | 0.61× | 0.14× | 0.53× | — |
 Full timings per file:
 
 ### `beethoven_aiff.aiff` (2.000 s, stereo, AIFF)
@@ -257,266 +258,266 @@ Full timings per file:
 
 | operator | MATLAB (s) | Julia (s) | Julia / MATLAB |
 |---|---:|---:|---:|
-| `spectrum` | 0.0133 | 0.0015 | 0.11× |
-| `centroid` | 0.0087 | 0.0001 | 0.02× |
-| `rolloff` | 0.0159 | 0.0015 | 0.09× |
-| `spread` | 0.0189 | 0.0019 | 0.10× |
-| `flatness` | 0.0161 | 0.0025 | 0.16× |
-| `rms` | 0.0088 | 0.0000 | 0.00× |
-| `flux` | 0.0260 | 0.0012 | 0.05× |
-| `onsets` | 0.0276 | 0.0012 | 0.04× |
-| `mfcc` | 0.0239 | 0.0010 | 0.04× |
-| `chromagram` | 0.0236 | 0.0011 | 0.05× |
-| `keystrength` | 0.0282 | 0.0012 | 0.04× |
-| `key` | 0.0347 | 0.0012 | 0.03× |
-| `keysom` | 0.0429 | 0.0012 | 0.03× |
+| `spectrum` | 0.0117 | 0.0015 | 0.13× |
+| `centroid` | 0.0097 | 0.0001 | 0.01× |
+| `rolloff` | 0.0160 | 0.0015 | 0.09× |
+| `spread` | 0.0190 | 0.0016 | 0.08× |
+| `flatness` | 0.0156 | 0.0030 | 0.19× |
+| `rms` | 0.0082 | 0.0000 | 0.00× |
+| `flux` | 0.0239 | 0.0019 | 0.08× |
+| `onsets` | 0.0292 | 0.0013 | 0.05× |
+| `mfcc` | 0.0225 | 0.0009 | 0.04× |
+| `chromagram` | 0.0249 | 0.0021 | 0.08× |
+| `keystrength` | 0.0277 | 0.0011 | 0.04× |
+| `key` | 0.0341 | 0.0011 | 0.03× |
+| `keysom` | 0.0463 | 0.0017 | 0.04× |
 | `entropy` | 0.0138 | 0.0016 | 0.12× |
-| `kurtosis` | 0.0151 | 0.0009 | 0.06× |
-| `skewness` | 0.0159 | 0.0009 | 0.06× |
-| `envelope` | 0.0118 | 0.0006 | 0.05× |
-| `cepstrum` | 0.0194 | 0.0048 | 0.25× |
-| `simmatrix` | 0.0247 | 0.0007 | 0.03× |
-| `events` | 0.8055 | 0.0006 | 0.00× |
-| `tempo` | 0.2410 | 0.0521 | 0.22× |
-| `pitch` | 0.0740 | 0.0050 | 0.07× |
-| `brightness` | 0.0150 | 0.0009 | 0.06× |
-| `majorness` | 0.0297 | 0.0011 | 0.04× |
-| `tonalcentroid` | 0.0245 | 0.0011 | 0.05× |
-| `roughness` | 0.0213 | 0.0013 | 0.06× |
+| `kurtosis` | 0.0156 | 0.0010 | 0.06× |
+| `skewness` | 0.0167 | 0.0011 | 0.06× |
+| `envelope` | 0.0116 | 0.0006 | 0.05× |
+| `cepstrum` | 0.0170 | 0.0045 | 0.27× |
+| `simmatrix` | 0.0256 | 0.0008 | 0.03× |
+| `events` | 0.8052 | 0.0006 | 0.00× |
+| `tempo` | 0.2151 | 0.0366 | 0.17× |
+| `pitch` | 0.0738 | 0.0057 | 0.08× |
+| `brightness` | 0.0155 | 0.0008 | 0.05× |
+| `majorness` | 0.0260 | 0.0011 | 0.04× |
+| `tonalcentroid` | 0.0245 | 0.0013 | 0.05× |
+| `roughness` | 0.0210 | 0.0028 | 0.14× |
 
 ### `beethoven_flac.flac` (2.000 s, stereo, FLAC)
 
 
 | operator | MATLAB (s) | Julia (s) | Julia / MATLAB |
 |---|---:|---:|---:|
-| `spectrum` | 0.0141 | 0.0007 | 0.05× |
+| `spectrum` | 0.0135 | 0.0007 | 0.05× |
 | `centroid` | 0.0105 | 0.0001 | 0.01× |
-| `rolloff` | 0.0144 | 0.0007 | 0.05× |
-| `spread` | 0.0170 | 0.0010 | 0.06× |
-| `flatness` | 0.0150 | 0.0033 | 0.22× |
-| `rms` | 0.0097 | 0.0000 | 0.00× |
-| `flux` | 0.0186 | 0.0018 | 0.10× |
-| `onsets` | 0.0198 | 0.0018 | 0.09× |
-| `mfcc` | 0.0249 | 0.0010 | 0.04× |
-| `chromagram` | 0.0257 | 0.0010 | 0.04× |
-| `keystrength` | 0.0300 | 0.0010 | 0.03× |
-| `key` | 0.0327 | 0.0011 | 0.03× |
-| `keysom` | 0.0414 | 0.0011 | 0.03× |
-| `entropy` | 0.0155 | 0.0016 | 0.10× |
-| `kurtosis` | 0.0177 | 0.0010 | 0.06× |
-| `skewness` | 0.0173 | 0.0012 | 0.07× |
-| `envelope` | 0.0126 | 0.0021 | 0.16× |
-| `cepstrum` | 0.0189 | 0.0053 | 0.28× |
-| `simmatrix` | 0.0190 | 0.0007 | 0.04× |
-| `events` | 0.9177 | 0.0005 | 0.00× |
-| `tempo` | 0.2006 | 0.0238 | 0.12× |
-| `pitch` | 0.0480 | 0.0087 | 0.18× |
-| `brightness` | 0.0172 | 0.0010 | 0.06× |
-| `majorness` | 0.0385 | 0.0014 | 0.04× |
-| `tonalcentroid` | 0.0310 | 0.0014 | 0.05× |
-| `roughness` | 0.0231 | 0.0013 | 0.06× |
+| `rolloff` | 0.0148 | 0.0007 | 0.05× |
+| `spread` | 0.0164 | 0.0010 | 0.06× |
+| `flatness` | 0.0157 | 0.0023 | 0.15× |
+| `rms` | 0.0101 | 0.0000 | 0.00× |
+| `flux` | 0.0185 | 0.0018 | 0.10× |
+| `onsets` | 0.0192 | 0.0018 | 0.10× |
+| `mfcc` | 0.0251 | 0.0010 | 0.04× |
+| `chromagram` | 0.0260 | 0.0011 | 0.04× |
+| `keystrength` | 0.0321 | 0.0011 | 0.04× |
+| `key` | 0.0314 | 0.0011 | 0.03× |
+| `keysom` | 0.0415 | 0.0011 | 0.03× |
+| `entropy` | 0.0154 | 0.0016 | 0.10× |
+| `kurtosis` | 0.0170 | 0.0011 | 0.06× |
+| `skewness` | 0.0180 | 0.0011 | 0.06× |
+| `envelope` | 0.0127 | 0.0006 | 0.05× |
+| `cepstrum` | 0.0192 | 0.0058 | 0.30× |
+| `simmatrix` | 0.0185 | 0.0011 | 0.06× |
+| `events` | 0.8258 | 0.0006 | 0.00× |
+| `tempo` | 0.1805 | 0.0245 | 0.14× |
+| `pitch` | 0.0386 | 0.0084 | 0.22× |
+| `brightness` | 0.0149 | 0.0009 | 0.06× |
+| `majorness` | 0.0323 | 0.0014 | 0.04× |
+| `tonalcentroid` | 0.0278 | 0.0014 | 0.05× |
+| `roughness` | 0.0190 | 0.0014 | 0.07× |
 
 ### `ragtime.wav` (4.178 s, stereo, WAV)
 
 
 | operator | MATLAB (s) | Julia (s) | Julia / MATLAB |
 |---|---:|---:|---:|
-| `spectrum` | 0.0163 | 0.0014 | 0.08× |
-| `centroid` | 0.0102 | 0.0003 | 0.03× |
-| `rolloff` | 0.0181 | 0.0015 | 0.08× |
-| `spread` | 0.0188 | 0.0018 | 0.10× |
-| `flatness` | 0.0196 | 0.0046 | 0.23× |
-| `rms` | 0.0103 | 0.0000 | 0.00× |
-| `flux` | 0.0301 | 0.0036 | 0.12× |
-| `onsets` | 0.0257 | 0.0036 | 0.14× |
-| `mfcc` | 0.0372 | 0.0020 | 0.05× |
-| `chromagram` | 0.0323 | 0.0024 | 0.07× |
-| `keystrength` | 0.0376 | 0.0024 | 0.06× |
-| `key` | 0.0406 | 0.0022 | 0.05× |
-| `keysom` | 0.0490 | 0.0022 | 0.05× |
-| `entropy` | 0.0173 | 0.0032 | 0.19× |
-| `kurtosis` | 0.0197 | 0.0019 | 0.09× |
-| `skewness` | 0.0228 | 0.0021 | 0.09× |
-| `envelope` | 0.0143 | 0.0013 | 0.09× |
-| `cepstrum` | 0.0203 | 0.0065 | 0.32× |
-| `simmatrix` | 0.0181 | 0.0016 | 0.09× |
-| `events` | 1.0030 | 0.0010 | 0.00× |
-| `tempo` | 0.2985 | 0.0374 | 0.13× |
-| `pitch` | 0.1085 | 0.0158 | 0.15× |
-| `brightness` | 0.0218 | 0.0018 | 0.08× |
-| `majorness` | 0.0363 | 0.0024 | 0.07× |
-| `tonalcentroid` | 0.0313 | 0.0053 | 0.17× |
-| `roughness` | 0.0469 | 0.0156 | 0.33× |
+| `spectrum` | 0.0153 | 0.0014 | 0.09× |
+| `centroid` | 0.0098 | 0.0003 | 0.03× |
+| `rolloff` | 0.0168 | 0.0017 | 0.10× |
+| `spread` | 0.0186 | 0.0019 | 0.10× |
+| `flatness` | 0.0186 | 0.0044 | 0.24× |
+| `rms` | 0.0099 | 0.0000 | 0.00× |
+| `flux` | 0.0253 | 0.0027 | 0.11× |
+| `onsets` | 0.0295 | 0.0026 | 0.09× |
+| `mfcc` | 0.0348 | 0.0041 | 0.12× |
+| `chromagram` | 0.0291 | 0.0044 | 0.15× |
+| `keystrength` | 0.0342 | 0.0023 | 0.07× |
+| `key` | 0.0374 | 0.0023 | 0.06× |
+| `keysom` | 0.0499 | 0.0023 | 0.05× |
+| `entropy` | 0.0185 | 0.0032 | 0.17× |
+| `kurtosis` | 0.0203 | 0.0023 | 0.11× |
+| `skewness` | 0.0204 | 0.0022 | 0.11× |
+| `envelope` | 0.0150 | 0.0013 | 0.09× |
+| `cepstrum` | 0.0208 | 0.0070 | 0.34× |
+| `simmatrix` | 0.0186 | 0.0019 | 0.10× |
+| `events` | 0.9325 | 0.0011 | 0.00× |
+| `tempo` | 0.2811 | 0.0364 | 0.13× |
+| `pitch` | 0.1010 | 0.0157 | 0.16× |
+| `brightness` | 0.0171 | 0.0021 | 0.12× |
+| `majorness` | 0.0358 | 0.0030 | 0.08× |
+| `tonalcentroid` | 0.0323 | 0.0022 | 0.07× |
+| `roughness` | 0.0395 | 0.0157 | 0.40× |
 
 ### `voice.wav` (12.287 s, mono, WAV)
 
 
 | operator | MATLAB (s) | Julia (s) | Julia / MATLAB |
 |---|---:|---:|---:|
-| `spectrum` | 0.0415 | 0.0061 | 0.15× |
-| `centroid` | 0.0124 | 0.0009 | 0.07× |
-| `rolloff` | 0.0430 | 0.0067 | 0.16× |
-| `spread` | 0.0462 | 0.0082 | 0.18× |
-| `flatness` | 0.0513 | 0.0184 | 0.36× |
-| `rms` | 0.0142 | 0.0000 | 0.00× |
-| `flux` | 0.0981 | 0.0079 | 0.08× |
-| `onsets` | 0.0994 | 0.0075 | 0.08× |
-| `mfcc` | 0.1520 | 0.0078 | 0.05× |
-| `chromagram` | 0.0759 | 0.0104 | 0.14× |
-| `keystrength` | 0.0836 | 0.0094 | 0.11× |
-| `key` | 0.0810 | 0.0095 | 0.12× |
-| `keysom` | 0.0925 | 0.0096 | 0.10× |
-| `entropy` | 0.0443 | 0.0129 | 0.29× |
-| `kurtosis` | 0.0522 | 0.0089 | 0.17× |
-| `skewness` | 0.0498 | 0.0097 | 0.19× |
-| `envelope` | 0.0259 | 0.0041 | 0.16× |
-| `cepstrum` | 0.1004 | 0.0455 | 0.45× |
-| `simmatrix` | 0.0335 | 0.0064 | 0.19× |
-| `events` | 1.3948 | 0.0036 | 0.00× |
-| `tempo` | 0.9851 | 0.1043 | 0.11× |
-| `pitch` | 0.1800 | 0.0369 | 0.21× |
-| `brightness` | 0.0627 | 0.0078 | 0.13× |
-| `majorness` | 0.0893 | 0.0094 | 0.10× |
-| `tonalcentroid` | 0.0869 | 0.0099 | 0.11× |
-| `roughness` | 7.8348 | 4.9069 | 0.63× |
+| `spectrum` | 0.0385 | 0.0101 | 0.26× |
+| `centroid` | 0.0118 | 0.0008 | 0.07× |
+| `rolloff` | 0.0423 | 0.0066 | 0.16× |
+| `spread` | 0.0421 | 0.0084 | 0.20× |
+| `flatness` | 0.0455 | 0.0181 | 0.40× |
+| `rms` | 0.0133 | 0.0000 | 0.00× |
+| `flux` | 0.0928 | 0.0077 | 0.08× |
+| `onsets` | 0.0928 | 0.0102 | 0.11× |
+| `mfcc` | 0.1450 | 0.0082 | 0.06× |
+| `chromagram` | 0.0686 | 0.0094 | 0.14× |
+| `keystrength` | 0.0715 | 0.0103 | 0.14× |
+| `key` | 0.0765 | 0.0117 | 0.15× |
+| `keysom` | 0.0881 | 0.0094 | 0.11× |
+| `entropy` | 0.0440 | 0.0126 | 0.29× |
+| `kurtosis` | 0.0439 | 0.0084 | 0.19× |
+| `skewness` | 0.0454 | 0.0097 | 0.21× |
+| `envelope` | 0.0261 | 0.0040 | 0.15× |
+| `cepstrum` | 0.0970 | 0.0544 | 0.56× |
+| `simmatrix` | 0.0306 | 0.0049 | 0.16× |
+| `events` | 1.3538 | 0.0036 | 0.00× |
+| `tempo` | 0.8728 | 0.1117 | 0.13× |
+| `pitch` | 0.1634 | 0.0408 | 0.25× |
+| `brightness` | 0.0433 | 0.0078 | 0.18× |
+| `majorness` | 0.0811 | 0.0096 | 0.12× |
+| `tonalcentroid` | 0.0744 | 0.0131 | 0.18× |
+| `roughness` | 8.1746 | 4.9499 | 0.61× |
 
 ### `test.wav` (12.711 s, mono, 22.05 kHz, WAV)
 
 
 | operator | MATLAB (s) | Julia (s) | Julia / MATLAB |
 |---|---:|---:|---:|
-| `spectrum` | 0.0240 | 0.0029 | 0.12× |
-| `centroid` | 0.0094 | 0.0004 | 0.04× |
-| `rolloff` | 0.0264 | 0.0031 | 0.12× |
-| `spread` | 0.0272 | 0.0042 | 0.15× |
-| `flatness` | 0.0290 | 0.0089 | 0.31× |
-| `rms` | 0.0094 | 0.0000 | 0.00× |
-| `flux` | 0.0344 | 0.0041 | 0.12× |
-| `onsets` | 0.0349 | 0.0039 | 0.11× |
-| `mfcc` | 0.0710 | 0.0040 | 0.06× |
-| `chromagram` | 0.0504 | 0.0060 | 0.12× |
-| `keystrength` | 0.0577 | 0.0061 | 0.11× |
-| `key` | 0.0608 | 0.0061 | 0.10× |
-| `keysom` | 0.0700 | 0.0062 | 0.09× |
-| `entropy` | 0.0256 | 0.0062 | 0.24× |
-| `kurtosis` | 0.0276 | 0.0046 | 0.17× |
-| `skewness` | 0.0282 | 0.0038 | 0.14× |
-| `envelope` | 0.0175 | 0.0020 | 0.11× |
-| `cepstrum` | 0.0671 | 0.0236 | 0.35× |
-| `simmatrix` | 0.0227 | 0.0025 | 0.11× |
-| `events` | 0.5817 | 0.0017 | 0.00× |
-| `tempo` | 0.3505 | 0.0549 | 0.16× |
-| `pitch` | 0.0921 | 0.0170 | 0.18× |
-| `brightness` | 0.0272 | 0.0045 | 0.16× |
-| `majorness` | 0.0545 | 0.0061 | 0.11× |
-| `tonalcentroid` | 0.0562 | 0.0060 | 0.11× |
-| `roughness` | 1.5903 | 0.2273 | 0.14× |
+| `spectrum` | 0.0245 | 0.0028 | 0.12× |
+| `centroid` | 0.0089 | 0.0004 | 0.05× |
+| `rolloff` | 0.0270 | 0.0030 | 0.11× |
+| `spread` | 0.0283 | 0.0039 | 0.14× |
+| `flatness` | 0.0289 | 0.0088 | 0.31× |
+| `rms` | 0.0099 | 0.0000 | 0.00× |
+| `flux` | 0.0474 | 0.0039 | 0.08× |
+| `onsets` | 0.0583 | 0.0039 | 0.07× |
+| `mfcc` | 0.0754 | 0.0039 | 0.05× |
+| `chromagram` | 0.0570 | 0.0060 | 0.10× |
+| `keystrength` | 0.0623 | 0.0059 | 0.10× |
+| `key` | 0.0709 | 0.0059 | 0.08× |
+| `keysom` | 0.0787 | 0.0061 | 0.08× |
+| `entropy` | 0.0312 | 0.0062 | 0.20× |
+| `kurtosis` | 0.0339 | 0.0044 | 0.13× |
+| `skewness` | 0.0339 | 0.0039 | 0.11× |
+| `envelope` | 0.0174 | 0.0020 | 0.11× |
+| `cepstrum` | 0.0812 | 0.0235 | 0.29× |
+| `simmatrix` | 0.0250 | 0.0025 | 0.10× |
+| `events` | 0.5795 | 0.0017 | 0.00× |
+| `tempo` | 0.3224 | 0.0730 | 0.23× |
+| `pitch` | 0.0923 | 0.0161 | 0.17× |
+| `brightness` | 0.0269 | 0.0045 | 0.17× |
+| `majorness` | 0.0561 | 0.0061 | 0.11× |
+| `tonalcentroid` | 0.0486 | 0.0060 | 0.12× |
+| `roughness` | 1.6337 | 0.2278 | 0.14× |
 
 ### `george.wav` (31.788 s, mono, WAV)
 
 
 | operator | MATLAB (s) | Julia (s) | Julia / MATLAB |
 |---|---:|---:|---:|
-| `spectrum` | 0.1012 | 0.0152 | 0.15× |
-| `centroid` | 0.0185 | 0.0019 | 0.10× |
-| `rolloff` | 0.1138 | 0.0168 | 0.15× |
-| `spread` | 0.1125 | 0.0209 | 0.19× |
-| `flatness` | 0.1261 | 0.0386 | 0.31× |
-| `rms` | 0.0244 | 0.0001 | 0.00× |
-| `flux` | 0.2140 | 0.0200 | 0.09× |
-| `onsets` | 0.2123 | 0.0202 | 0.10× |
-| `mfcc` | 0.3195 | 0.0195 | 0.06× |
-| `chromagram` | 0.1546 | 0.0228 | 0.15× |
-| `keystrength` | 0.1594 | 0.0221 | 0.14× |
-| `key` | 0.1630 | 0.0229 | 0.14× |
-| `keysom` | 0.1718 | 0.0220 | 0.13× |
-| `entropy` | 0.1133 | 0.0289 | 0.26× |
-| `kurtosis` | 0.1171 | 0.0220 | 0.19× |
-| `skewness` | 0.1172 | 0.0220 | 0.19× |
-| `envelope` | 0.0544 | 0.0111 | 0.20× |
-| `cepstrum` | 0.1781 | 0.0881 | 0.49× |
-| `simmatrix` | 0.1187 | 0.0156 | 0.13× |
-| `events` | 2.8508 | 0.0096 | 0.00× |
-| `tempo` | 2.2539 | 0.4720 | 0.21× |
-| `pitch` | 0.4219 | 0.1021 | 0.24× |
-| `brightness` | 0.1107 | 0.0194 | 0.17× |
-| `majorness` | 0.1536 | 0.0225 | 0.15× |
-| `tonalcentroid` | 0.1512 | 0.0223 | 0.15× |
-| `roughness` | 4.7339 | 2.6071 | 0.55× |
+| `spectrum` | 0.0799 | 0.0179 | 0.22× |
+| `centroid` | 0.0183 | 0.0019 | 0.11× |
+| `rolloff` | 0.0845 | 0.0163 | 0.19× |
+| `spread` | 0.0860 | 0.0206 | 0.24× |
+| `flatness` | 0.0952 | 0.0438 | 0.46× |
+| `rms` | 0.0247 | 0.0001 | 0.00× |
+| `flux` | 0.1854 | 0.0197 | 0.11× |
+| `onsets` | 0.1863 | 0.0201 | 0.11× |
+| `mfcc` | 0.3066 | 0.0195 | 0.06× |
+| `chromagram` | 0.1228 | 0.0247 | 0.20× |
+| `keystrength` | 0.1340 | 0.0227 | 0.17× |
+| `key` | 0.1317 | 0.0229 | 0.17× |
+| `keysom` | 0.1443 | 0.0251 | 0.17× |
+| `entropy` | 0.0845 | 0.0302 | 0.36× |
+| `kurtosis` | 0.0880 | 0.0218 | 0.25× |
+| `skewness` | 0.0872 | 0.0235 | 0.27× |
+| `envelope` | 0.0559 | 0.0110 | 0.20× |
+| `cepstrum` | 0.1422 | 0.0833 | 0.59× |
+| `simmatrix` | 0.0878 | 0.0145 | 0.16× |
+| `events` | 2.8694 | 0.0093 | 0.00× |
+| `tempo` | 2.3134 | 0.5029 | 0.22× |
+| `pitch` | 0.4089 | 0.0843 | 0.21× |
+| `brightness` | 0.0847 | 0.0186 | 0.22× |
+| `majorness` | 0.1259 | 0.0215 | 0.17× |
+| `tonalcentroid` | 0.1227 | 0.0223 | 0.18× |
+| `roughness` | 4.8839 | 2.5733 | 0.53× |
 
 ### `beethoven.wav` (152.895 s, mono, WAV)
 
 
 | operator | MATLAB (s) | Julia (s) | Julia / MATLAB |
 |---|---:|---:|---:|
-| `spectrum` | 0.8648 | 0.2446 | 0.28× |
-| `centroid` | 0.1929 | 0.0115 | 0.06× |
-| `rolloff` | 0.9408 | 0.2456 | 0.26× |
-| `spread` | 0.9286 | 0.2639 | 0.28× |
-| `flatness` | 0.9567 | 0.3435 | 0.36× |
-| `rms` | 0.3544 | 0.0011 | 0.00× |
-| `flux` | 1.2785 | 0.1374 | 0.11× |
-| `onsets` | 1.3224 | 0.1419 | 0.11× |
-| `mfcc` | 1.7872 | 0.2817 | 0.16× |
-| `chromagram` | 1.1780 | 0.2759 | 0.23× |
-| `keystrength` | 1.1951 | 0.2821 | 0.24× |
-| `key` | 1.1840 | 0.2746 | 0.23× |
-| `keysom` | 1.2050 | 0.2700 | 0.22× |
-| `entropy` | 0.9482 | 0.3050 | 0.32× |
-| `kurtosis` | 0.9582 | 0.2640 | 0.28× |
-| `skewness` | 0.9733 | 0.2565 | 0.26× |
-| `envelope` | 0.6384 | 0.1809 | 0.28× |
-| `cepstrum` | 1.9167 | 0.8475 | 0.44× |
-| `simmatrix` | 1.6458 | 0.2736 | 0.17× |
-| `events` | 10.3542 | 0.0473 | 0.00× |
-| `tempo` | 14.0353 | 2.0137 | 0.14× |
-| `pitch` | 2.8940 | 0.7825 | 0.27× |
-| `brightness` | 0.8879 | 0.2551 | 0.29× |
-| `majorness` | 1.1202 | 0.2891 | 0.26× |
-| `tonalcentroid` | 1.0964 | 0.2783 | 0.25× |
-| `roughness` | — | 74.0913 | — |
+| `spectrum` | 0.8433 | 0.2401 | 0.28× |
+| `centroid` | 0.1955 | 0.0117 | 0.06× |
+| `rolloff` | 0.8632 | 0.2387 | 0.28× |
+| `spread` | 0.8408 | 0.2507 | 0.30× |
+| `flatness` | 0.9082 | 0.3106 | 0.34× |
+| `rms` | 0.3657 | 0.0011 | 0.00× |
+| `flux` | 1.3091 | 0.1401 | 0.11× |
+| `onsets` | 1.3024 | 0.1504 | 0.12× |
+| `mfcc` | 1.7089 | 0.2651 | 0.16× |
+| `chromagram` | 1.0747 | 0.2604 | 0.24× |
+| `keystrength` | 1.0790 | 0.2090 | 0.19× |
+| `key` | 1.0930 | 0.2361 | 0.22× |
+| `keysom` | 1.0849 | 0.2593 | 0.24× |
+| `entropy` | 0.8699 | 0.2418 | 0.28× |
+| `kurtosis` | 0.8971 | 0.2446 | 0.27× |
+| `skewness` | 0.8786 | 0.2344 | 0.27× |
+| `envelope` | 0.6739 | 0.1812 | 0.27× |
+| `cepstrum` | 1.8442 | 0.9239 | 0.50× |
+| `simmatrix` | 1.7503 | 0.3304 | 0.19× |
+| `events` | 10.6263 | 0.0537 | 0.01× |
+| `tempo` | 14.2353 | 2.0665 | 0.15× |
+| `pitch` | 2.8927 | 0.7583 | 0.26× |
+| `brightness` | 0.9166 | 0.2783 | 0.30× |
+| `majorness` | 1.1398 | 0.2819 | 0.25× |
+| `tonalcentroid` | 1.1097 | 0.2754 | 0.25× |
+| `roughness` | — | 74.7713 | — |
 
 `roughness` is "—" for MATLAB because the reference implementation would
 need ~400 GB of RAM for the 91,589-peak spectrum of this file
 (see [How it was measured](#how-it-was-measured)); Julia's O(N)-memory loop
-computes the same scalar in 74 s.
+computes the same scalar in ≈ 75 s.
 
 ## Full pipeline
 
 
 | file | MATLAB (s) | Julia from scratch (s) | Julia chained (s) | Julia / MATLAB |
 |---|---:|---:|---:|---:|
-| `beethoven_aiff.aiff` | 0.577 | 0.051 | 0.039 | 0.09× |
-| `beethoven_flac.flac` | 0.556 | 0.044 | 0.034 | 0.08× |
-| `ragtime.wav` | 0.744 | 0.095 | 0.077 | 0.13× |
-| `voice.wav` | 1.896 | 0.286 | 0.185 | 0.15× |
-| `test.wav` | 1.035 | 0.156 | 0.099 | 0.15× |
-| `george.wav` | 4.531 | 0.902 | 0.677 | 0.20× |
-| `beethoven.wav` | 30.740 | 5.257 | 2.673 | 0.17× |
+| `beethoven_aiff.aiff` | 0.594 | 0.045 | 0.041 | 0.08× |
+| `beethoven_flac.flac` | 0.593 | 0.052 | 0.042 | 0.09× |
+| `ragtime.wav` | 0.789 | 0.089 | 0.085 | 0.11× |
+| `voice.wav` | 2.027 | 0.296 | 0.187 | 0.15× |
+| `test.wav` | 1.078 | 0.147 | 0.098 | 0.14× |
+| `george.wav` | 4.758 | 0.922 | 0.688 | 0.19× |
+| `beethoven.wav` | 31.669 | 5.578 | 2.740 | 0.18× |
 
 ## Reading the numbers
 
 * **Julia wins all 182 operator/file cells** ✅: 181 head-to-head, with
   ratios spanning 0.00× (`rms` ≈ 2 µs–1 ms end-to-end, including the
-  transform; `events` ≈ 0.5–47 ms) up to 0.63× (`roughness` on `voice.wav`) —
-  geometric mean ≈ 0.08× (≈ 12×) — plus the 153 s `roughness` cell, where
-  MATLAB's reference implementation OOMs and Julia finishes in 74 s.
+  transform; `events` ≈ 0.5–54 ms) up to 0.61× (`roughness` on `voice.wav`) —
+  geometric mean ≈ 0.09× (≈ 12×) — plus the 153 s `roughness` cell, where
+  MATLAB's reference implementation OOMs and Julia finishes in ≈ 75 s.
 * **The linear operators keep their short-file ratios at every duration.**
   `rms`, `events`, the shape statistics (`centroid`, `rolloff`, `spread`,
   `flatness`, the entropy/kurtosis/skewness family, `envelope`) scale
-  linearly with the signal and sit at 0.00×–0.36× on all seven files —
+  linearly with the signal and sit at 0.00×–0.46× on all seven files —
   simple reductions that compile to tight Julia loops, whereas MATLAB pays
   per-element overhead on top of the same transforms.
-* **`events` is the largest absolute win on the long file**: 10.35 s →
-  0.047 s (219×). Both sides process all 6,114 STFT frames, but Julia's
+* **`events` is the largest absolute win on the long file**: 10.63 s →
+  0.054 s (198×). Both sides process all 6,114 STFT frames, but Julia's
   `spectro_envelope` computes the per-frame power with a Parseval closed
   form and skips the per-frame FFTs entirely — the output is identical to
   the explicit-FFT version.
-* **The full-spectrum family narrows on the long file** (0.05×–0.12× on
-  the 2 s files → 0.26×–0.36× at 153 s): at that length both sides are
+* **The full-spectrum family narrows on the long file** (0.05×–0.19× on
+  the 2 s files → 0.27×–0.34× at 153 s): at that length both sides are
   dominated by one 8.4 M-point FFT (FFTW underneath on both), so the ratio
   moves toward 1 — Julia still wins by 3–4× on the transform itself.
-* **`tempo` (0.14×) and `pitch` (0.27×) scale well.** The faithful
+* **`tempo` (0.15×) and `pitch` (0.26×) scale well.** The faithful
   full-rate ports (gammatone filterbank → envelope → novelty →
   autocorrelation for `tempo`; 2-channel filterbank → autocorrelation for
   `pitch`) stay 4–7× faster than MATLAB R2026a at 153 s while still
@@ -529,22 +530,22 @@ computes the same scalar in 74 s.
 * **`roughness` is the story of the long files.** The cost is O(N²) in the
   number N of full-spectrum peaks (70 for the 2 s files, 23,444 for
   `voice.wav`, 91,589 for `beethoven.wav`). At moderate N, MATLAB's
-  vectorised N×N `exp` catches up to Julia's scalar loop (0.55×–0.63× on
+  vectorised N×N `exp` catches up to Julia's scalar loop (0.53×–0.61× on
   the 12–32 s files); at N = 91,589 it would need ~400 GB of RAM and is not
-  run, while Julia's loop — O(N) memory — finishes in 74 s.
-* **`simmatrix` wins at every scale**: 0.03×–0.09× on the 2–4 s files,
-  0.11×–0.19× at 12–32 s, and **0.17× at 153 s**. The O(F²) pairwise frame
+  run, while Julia's loop — O(N) memory — finishes in ≈ 75 s.
+* **`simmatrix` wins at every scale**: 0.03×–0.10× on the 2–4 s files,
+  0.10×–0.16× at 12–32 s, and **0.19× at 153 s**. The O(F²) pairwise frame
   similarity (F = 6,114 frames at 153 s) previously used a loop-based
   dot-product algorithm that lost to MATLAB's BLAS gemm (2.706 s vs
-  1.646 s, i.e. 1.64× slower); the `S' * S` fix is 9.9× faster than the
-  old loop and 6× faster than MATLAB.
-* **`cepstrum` remains the laggard among the wins** (0.25×–0.49×): one
+  1.750 s, i.e. ≈ 1.55× slower); the `S' * S` fix is 8.2× faster than the
+  old loop and 5.3× faster than MATLAB.
+* **`cepstrum` remains the laggard among the wins** (0.27×–0.59×): one
   large prime-length real FFT (Bluestein path) dominates on both sides;
   the Julia version reuses shared real-FFT plans and scratch buffers
   instead of setting up a plan per call.
-* **The pipeline** runs at 0.08×–0.20× from scratch (the ratio worsens
+* **The pipeline** runs at 0.08×–0.19× from scratch (the ratio worsens
   with duration, driven by the `tempo`/`pitch`/spectrum-family operators
-  above) and 0.06×–0.15× *chained*, where the memoised per-signal
+  above) and 0.07×–0.14× *chained*, where the memoised per-signal
   transforms pay off — the architectural advantage of the Julia port for
   multi-operator workflows (the MATLAB API re-derives inputs for every
   operator). The pipeline does not include `roughness`, `simmatrix` or
@@ -620,8 +621,8 @@ The benchmark scripts live in `bench/` at the repo root (a sibling of the
 | Julia micro | `bench/julia_micro.jl` | 1 s-input core-function micro-benchmark (stdout) |
 | MATLAB micro | `bench/matlab_micro.m` | MATLAB side of the same micro-benchmark (stdout) |
 
-The Julia side was last re-run on 2026-12-01 (post-optimization code); the
-MATLAB logs are from 2026-11-27.
+Both sides were last re-run on 2026-12-02 (Julia with the post-optimization
+code; MATLAB R2026a).
 
 ```bash
 # Julia side + comparison/figure (from the repo root)

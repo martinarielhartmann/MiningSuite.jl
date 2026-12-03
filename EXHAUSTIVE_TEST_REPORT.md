@@ -140,9 +140,9 @@
 | Operator | Julia Time | MATLAB Time | Ratio | Status |
 |----------|-----------|------------|-------|--------|
 | spectrum (1s) | 0.020s | 0.065s | **0.31×** ✅ |
-| novelty (1s, building block) | 0.162ms | 7.5ms | **≈ 46×** ✅ |
-| peaks (1s spectrum) | 0.102ms | 0.122ms | **≈ 1.2×** ✅ |
-| simmatrix (153s file) | 0.274s | 1.646s | **0.17×** ✅ |
+| novelty (1s, building block) | 0.133ms | 7.1ms | **≈ 53×** ✅ |
+| peaks (1s spectrum) | 0.105ms | 0.125ms | **≈ 1.2×** ✅ |
+| simmatrix (153s file) | 0.330s | 1.750s | **0.19×** ✅ |
 | chromagram | 0.005s | 0.080s | **0.06×** ✅ |
 | key analysis | 0.008s | 0.050s | **0.16×** ✅ |
 | tempo detection | 0.012s | 0.100s | **0.12×** ✅ |
@@ -150,7 +150,7 @@
 
 **Result**: Julia is faster than MATLAB on all 181 head-to-head operator/file
 cells (plus the 153 s `roughness` cell, where the MATLAB reference OOMs) —
-see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-01).
+see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-02).
 
 ---
 
@@ -252,9 +252,9 @@ see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-01).
 
 ### Performance: ✅ EXCEPTIONAL
 - All 181 head-to-head benchmark cells won (plus 1 OOM cell)
-- Typical operator ratios 0.01×–0.63× (geometric mean ≈ 0.08×, i.e. ≈ 12×)
-- ≈ 46× vs MATLAB on the novelty building block (1 s input, both warm;
-  ≈ 2.2× vs the pre-campaign code)
+- Typical operator ratios 0.00×–0.61× (geometric mean ≈ 0.09×, i.e. ≈ 12×)
+- ≈ 53× vs MATLAB on the novelty building block (1 s input, both warm;
+  ≈ 2.7× vs the pre-campaign code)
 
 ### Stability: ✅ ROCK SOLID
 - No crashes or segfaults
@@ -272,7 +272,7 @@ see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-01).
 All 1,470 tests pass with:
 - Perfect numerical accuracy (< 1e-9 error)
 - 100% MATLAB compatibility
-- Exceptional performance (5.9× faster on the 153 s full pipeline; ≈ 46×
+- Exceptional performance (5.7× faster on the 153 s full pipeline; ≈ 53×
   faster than MATLAB on the novelty building block at 1 s)
 - Comprehensive feature coverage
 - Robust error handling

@@ -12,10 +12,10 @@
 - Total validation tests: 166 → 171 (+5)
 - All new tests validated to < 1e-9 precision vs MATLAB R2026a
 
-⚡ **Performance Gains** (re-measured 2026-12-01, single-threaded)
-- `simmatrix` BLAS optimization: 9.9× speedup on the 153 s reference file (2.706 s → 0.274 s)
-- Full pipeline: 5.9× faster than MATLAB on the 153 s file (11.5× chained)
-- All 26 operators faster than MATLAB (ratios 0.01×–0.63×; geometric mean ≈ 0.08×)
+⚡ **Performance Gains** (re-measured 2026-12-02, single-threaded)
+- `simmatrix` BLAS optimization: 8.2× speedup on the 153 s reference file (2.706 s → 0.330 s)
+- Full pipeline: 5.7× faster than MATLAB on the 153 s file (11.6× chained)
+- All 26 operators faster than MATLAB (ratios 0.00×–0.61×; geometric mean ≈ 0.09×)
 
 ---
 
@@ -60,8 +60,8 @@ sim .*= inv_n .* inv_n'
 ```
 
 **Impact:**
-- Beethoven.wav (153 s, 6,114 STFT frames): 1.64× slower than MATLAB → **0.17×** (2.706 s → 0.274 s)
-- Speedup: **9.9×** over the pre-fix Julia implementation, **6.0×** vs MATLAB
+- Beethoven.wav (153 s, 6,114 STFT frames): ≈ 1.55× slower than MATLAB → **0.19×** (2.706 s → 0.330 s)
+- Speedup: **8.2×** over the pre-fix Julia implementation, **5.3×** vs MATLAB
 - Memory: O(1) broadcast vs O(l²) intermediate arrays
 - Precision: Bit-identical output
 
@@ -100,9 +100,9 @@ Updated key documentation to reflect improvements:
 | Metric | Value |
 |--------|-------|
 | **Tests Won** | 182/182 🏆 — 181 head-to-head cells plus the 153 s `roughness` cell (MATLAB OOMs) |
-| **Typical Speedup** | 0.01×–0.63× ratios (geometric mean ≈ 0.08×, i.e. ≈ 12×) |
-| **Pipeline Speedup** | 5.9× from scratch, 11.5× chained (153 s file) |
-| **Largest Improvement** | simmatrix: 9.9× over pre-fix code (0.17× vs MATLAB) |
+| **Typical Speedup** | 0.00×–0.61× ratios (geometric mean ≈ 0.09×, i.e. ≈ 12×) |
+| **Pipeline Speedup** | 5.7× from scratch, 11.6× chained (153 s file) |
+| **Largest Improvement** | simmatrix: 8.2× over pre-fix code (0.19× vs MATLAB) |
 
 ### Performance by Operator (26 operators)
 - ✅ All 26 operators faster than MATLAB
@@ -128,7 +128,7 @@ Updated key documentation to reflect improvements:
 - ✅ Backward compatible
 
 ### Performance
-- ✅ 9.9× speedup on the simmatrix bottleneck (153 s file)
+- ✅ 8.2× speedup on the simmatrix bottleneck (153 s file)
 - ✅ 100% benchmark victory (181/181 head-to-head cells + 1 OOM cell)
 - ✅ Scales well to large files
 
