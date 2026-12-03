@@ -2,17 +2,17 @@
 
 ## Highlights
 
-🏆 **Julia Now Wins on 100% of Benchmarks**
+**Julia Now Wins on 100% of Benchmarks**
 - Previous: 180 of 182 tests (98.9%)
-- Current: 182 of 182 tests (100%) — 181 head-to-head + 1 OOM cell ✅
+- Current: 182 of 182 tests (100%) — 181 head-to-head + 1 OOM cell
 - Improvement: `simmatrix` optimization eliminated last performance bottleneck
 
-📊 **Expanded Test Coverage**
+**Expanded Test Coverage**
 - `aud_spectrum`: 16 → 21 test cases (+31%)
 - Total validation tests: 166 → 171 (+5)
 - All new tests validated to < 1e-9 precision vs MATLAB R2026a
 
-⚡ **Performance Gains** (re-measured 2026-12-02, single-threaded)
+**Performance Gains** (re-measured 2026-12-02, single-threaded)
 - `simmatrix` BLAS optimization: 8.2× speedup on the 153 s reference file (2.706 s → 0.330 s)
 - Full pipeline: 5.7× faster than MATLAB on the 153 s file (11.6× chained)
 - All 26 operators faster than MATLAB (ratios 0.00×–0.61×; geometric mean ≈ 0.09×)
@@ -70,7 +70,7 @@ sim .*= inv_n .* inv_n'
 Updated key documentation to reflect improvements:
 
 1. **Benchmarks Page** (`docs/src/benchmarks.md`)
-   - Updated summary: 180/182 → 182/182 ✅
+   - Updated summary: 180/182 → 182/182
    - Added detailed optimization explanation
    - Included code before/after comparison
 
@@ -99,15 +99,15 @@ Updated key documentation to reflect improvements:
 
 | Metric | Value |
 |--------|-------|
-| **Tests Won** | 182/182 🏆 — 181 head-to-head cells plus the 153 s `roughness` cell (MATLAB OOMs) |
+| **Tests Won** | 182/182 — 181 head-to-head cells plus the 153 s `roughness` cell (MATLAB OOMs) |
 | **Typical Speedup** | 0.00×–0.61× ratios (geometric mean ≈ 0.09×, i.e. ≈ 12×) |
 | **Pipeline Speedup** | 5.7× from scratch, 11.6× chained (153 s file) |
 | **Largest Improvement** | simmatrix: 8.2× over pre-fix code (0.19× vs MATLAB) |
 
 ### Performance by Operator (26 operators)
-- ✅ All 26 operators faster than MATLAB
-- ✅ All 7 audio files tested (2s to 153s duration)
-- ✅ All 182 test cells favorable to Julia (181 head-to-head + 1 OOM cell)
+- All 26 operators faster than MATLAB
+- All 7 audio files tested (2s to 153s duration)
+- All 182 test cells favorable to Julia (181 head-to-head + 1 OOM cell)
 
 ### Test Coverage Growth
 
@@ -122,21 +122,21 @@ Updated key documentation to reflect improvements:
 ## Technical Achievements
 
 ### Code Quality
-- ✅ Maintained numerical precision (bit-identical where applicable)
-- ✅ No breaking changes
-- ✅ All existing tests pass
-- ✅ Backward compatible
+- Maintained numerical precision (bit-identical where applicable)
+- No breaking changes
+- All existing tests pass
+- Backward compatible
 
 ### Performance
-- ✅ 8.2× speedup on the simmatrix bottleneck (153 s file)
-- ✅ 100% benchmark victory (181/181 head-to-head cells + 1 OOM cell)
-- ✅ Scales well to large files
+- 8.2× speedup on the simmatrix bottleneck (153 s file)
+- 100% benchmark victory (181/181 head-to-head cells + 1 OOM cell)
+- Scales well to large files
 
 ### Documentation
-- ✅ Comprehensive optimization explanation
-- ✅ Code before/after comparison
-- ✅ Performance impact documented
-- ✅ All changes tracked in Git history
+- Comprehensive optimization explanation
+- Code before/after comparison
+- Performance impact documented
+- All changes tracked in Git history
 
 ---
 
@@ -163,7 +163,7 @@ Updated key documentation to reflect improvements:
 | `test/audref_lib.jl` | +5 new aud_spectrum test cases |
 | `docs/src/benchmarks.md` | 180/182 → 182/182, optimization details |
 | `docs/src/validation.md` | 166 → 171 tests, new results |
-| `docs/src/coverage.md` | aud_spectrum upgrade to ✅ |
+| `docs/src/coverage.md` | aud_spectrum coverage completed |
 | `docs/src/index.md` | 100% performance victory claim |
 | `README.md` | 21 test cases noted |
 | `CHANGELOG.md` | (new) Complete change log |
@@ -181,11 +181,11 @@ Updated key documentation to reflect improvements:
 ## Validation
 
 All improvements validated:
-- ✅ MATLAB R2026a numerical agreement (< 1e-9)
-- ✅ All existing tests pass
-- ✅ No regressions
-- ✅ Performance claims substantiated by benchmarks
-- ✅ Code quality maintained
+- MATLAB R2026a numerical agreement (< 1e-9)
+- All existing tests pass
+- No regressions
+- Performance claims substantiated by benchmarks
+- Code quality maintained
 
 ---
 
@@ -203,4 +203,4 @@ Julia is now demonstrably faster than MATLAB on **every measured operator and fi
 
 **Release Date:** December 1, 2026  
 **Repository:** github.com/martinarielhartmann/MiningSuite.jl  
-**Status:** ✅ Production Ready
+**Status:** Production Ready

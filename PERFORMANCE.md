@@ -5,7 +5,7 @@ Comprehensive performance optimization of core DSP algorithms in Miningsuite.jl,
 
 ## Major Optimization Achievements
 
-### 1. Novelty Function: **≈ 2.7× Speedup (warm)** ⚡
+### 1. Novelty Function: ≈ 2.7× speedup (warm)
 **Commit**: 17233d7
 
 Measured 2026-12-02 on a 1 s input (warm JIT, best of 10, single thread):
@@ -191,10 +191,10 @@ above and in `docs/src/benchmarks.md`.)
 
 ## Validation
 
-✅ All 171 validation tests pass with identical results to MATLAB R2026a  
-✅ Numerical precision: < 1e-9 absolute difference  
-✅ Performance: 100% compatibility with no algorithmic changes  
-✅ Benchmarks: all 181 head-to-head operator/file cells won against MATLAB  
+All 171 validation tests pass with identical results to MATLAB R2026a  
+Numerical precision: < 1e-9 absolute difference  
+Performance: 100% compatibility with no algorithmic changes  
+Benchmarks: all 181 head-to-head operator/file cells won against MATLAB  
    (plus the 153 s `roughness` cell, where MATLAB OOMs) — see
    `docs/src/benchmarks.md`  
 
@@ -212,4 +212,4 @@ These improvements make real-time audio analysis feasible and batch processing d
 
 **Commit**: 17233d7  
 **Date**: December 1, 2026 (numbers re-measured December 2, 2026)  
-**Status**: Production Ready ✅
+**Status**: Production Ready

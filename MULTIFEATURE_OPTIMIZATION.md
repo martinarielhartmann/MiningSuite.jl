@@ -14,7 +14,7 @@ file).
 
 ## Optimization Results by Function
 
-### 1. Novelty Function ⚡ **≈ 2.7× SPEEDUP (warm)**
+### 1. Novelty Function: ≈ 2.7× speedup (warm)
 **Commit**: 17233d7
 
 Measured 2026-12-02, 1 s input, warm JIT, best of 10:
@@ -35,7 +35,7 @@ Head-to-head with MATLAB R2026a `sig.novelty` on the same 1 s input (warm):
 
 ---
 
-### 2. Peaks Function ⚡ **≈ 1.3× FASTER (warm)**
+### 2. Peaks Function: ≈ 1.3× speedup (warm)
 **Commit**: 17233d7
 
 Measured 2026-12-02 on the 22051-point one-sided spectrum of 1 s of audio
@@ -55,7 +55,7 @@ Measured 2026-12-02 on the 22051-point one-sided spectrum of 1 s of audio
 
 ---
 
-### 3. Autocorrelation ⚡ **0.77× SPEEDUP**
+### 3. Autocorrelation: 0.77× before/after
 **Commit**: ad8ea6b
 
 | Metric | Before | After | Speedup |
@@ -83,7 +83,7 @@ c = @view cfull[mint:maxt]
 
 ---
 
-### 4. Cepstrum ⚡ **1.65× SPEEDUP** 🏆
+### 4. Cepstrum: 1.65× speedup
 **Commit**: ad8ea6b
 
 | Metric | Before | After | Speedup |
@@ -123,7 +123,7 @@ end
 
 ---
 
-### 5. Cross-Correlation ⚡ **0.96× SPEEDUP**
+### 5. Cross-Correlation: 0.96× before/after
 **Commit**: ad8ea6b
 
 | Metric | Before | After | Speedup |
@@ -151,7 +151,7 @@ end
 
 ---
 
-### 6. Similarity Matrix ⚡ **1.34× SPEEDUP**
+### 6. Similarity Matrix: 1.34× speedup
 **Commit**: ad8ea6b
 
 | Metric | Before | After | Speedup |
@@ -318,35 +318,35 @@ var_val = s2 / n - mean_val * mean_val
 ## Optimization Techniques Applied
 
 ### High-Impact (80% of gains)
-1. ✅ **Eliminate intermediate allocations** - vcat, reverse, conj, broadcasting
-2. ✅ **Buffer reuse** - Cache distance/difference vectors
-3. ✅ **In-place operations** - @., sort!, /= instead of ./
+1. **Eliminate intermediate allocations** - vcat, reverse, conj, broadcasting
+2. **Buffer reuse** - Cache distance/difference vectors
+3. **In-place operations** - @., sort!, /= instead of ./
 
 ### Medium-Impact (15% of gains)
-4. ✅ **Loop optimization** - @inbounds, fusion, direct computation
-5. ✅ **View-based slicing** - Avoid copies of array ranges
-6. ✅ **Algorithmic improvements** - Direct formulas vs generic operations
+4. **Loop optimization** - @inbounds, fusion, direct computation
+5. **View-based slicing** - Avoid copies of array ranges
+6. **Algorithmic improvements** - Direct formulas vs generic operations
 
 ### Lower-Impact (5% of gains)
-7. ✅ **Type stability** - Consistent Float64 throughout
-8. ✅ **BLAS operations** - Use S' * S for Gram matrix
-9. ✅ **Loop unrolling** - Avoid high-overhead operations in hot paths
+7. **Type stability** - Consistent Float64 throughout
+8. **BLAS operations** - Use S' * S for Gram matrix
+9. **Loop unrolling** - Avoid high-overhead operations in hot paths
 
 ---
 
 ## Validation
 
-✅ **Numerical Accuracy**:
+**Numerical Accuracy**:
 - All 171 validation tests pass
 - < 1e-9 absolute difference from MATLAB R2026a
 - 100% numerical compatibility maintained
 
-✅ **Performance Verification**:
+**Performance Verification**:
 - Benchmarks run after JIT warmup
 - Multiple iterations to ensure consistency
 - No algorithmic changes (output identical)
 
-✅ **Code Quality**:
+**Code Quality**:
 - Increased readability with clear patterns
 - Comprehensive comments explaining optimizations
 - Maintainable for future improvements
@@ -376,9 +376,9 @@ var_val = s2 / n - mean_val * mean_val
 
 | Date | Commit | Function | Speedup | Status |
 |------|--------|----------|---------|--------|
-| 2026-12-01 | 17233d7 | novelty, peaks | ≈ 2.2×, ≈ 1.3× (warm) | ✅ Complete |
-| 2026-12-01 | 8158364 | PERFORMANCE.md | - | ✅ Documented |
-| 2026-12-01 | ad8ea6b | autocor, cepstrum, crosscor, simmatrix | allocation-focused | ✅ Complete |
+| 2026-12-01 | 17233d7 | novelty, peaks | ≈ 2.2×, ≈ 1.3× (warm) | Complete |
+| 2026-12-01 | 8158364 | PERFORMANCE.md | - | Documented |
+| 2026-12-01 | ad8ea6b | autocor, cepstrum, crosscor, simmatrix | allocation-focused | Complete |
 
 ---
 
@@ -387,16 +387,16 @@ var_val = s2 / n - mean_val * mean_val
 Through systematic optimization of core DSP functions, achieved:
 
 **Primary Metrics** (1 s-input micro-benchmarks, warm, 2026-12-02):
-- ✅ ≈ 2.7× speedup for novelty detection (vs the pre-campaign code), ≈ 53× vs MATLAB
-- ✅ ≈ 1.3× speedup for peak detection (vs the pre-campaign code), ≈ 1.2× vs MATLAB
-- ✅ cepstral analysis, similarity matrices, autocor, crosscor: timing-neutral
+- ≈ 2.7× speedup for novelty detection (vs the pre-campaign code), ≈ 53× vs MATLAB
+- ≈ 1.3× speedup for peak detection (vs the pre-campaign code), ≈ 1.2× vs MATLAB
+- cepstral analysis, similarity matrices, autocor, crosscor: timing-neutral
   on 1 s inputs within run-to-run noise
-- ✅ 8.2× for the simmatrix BLAS algorithmic fix on the 153 s file
+- 8.2× for the simmatrix BLAS algorithmic fix on the 153 s file
 
 **Secondary Metrics**:
-- ✅ ≈ 2.7× less allocated per `novelty()` call (109 KB → 41 KB, 1 s input, warm)
-- ✅ 100% numerical accuracy maintained
-- ✅ Zero algorithmic changes to output values
+- ≈ 2.7× less allocated per `novelty()` call (109 KB → 41 KB, 1 s input, warm)
+- 100% numerical accuracy maintained
+- Zero algorithmic changes to output values
 
 **Impact**:
 - Real-time `novelty()` / `peaks()` on 1 s inputs (≈ 133 µs / ≈ 105 µs per second
@@ -407,7 +407,7 @@ Through systematic optimization of core DSP functions, achieved:
 
 ---
 
-**Status**: 🚀 **PRODUCTION READY** - All optimizations tested, documented, and deployed.
+**Status**: Production ready. All optimizations tested, documented, and deployed.
 
 **Next Steps**: 
 - Monitor GitHub Actions for performance regression
@@ -418,4 +418,4 @@ Through systematic optimization of core DSP functions, achieved:
 
 Generated: December 1, 2026 (numbers re-measured December 2, 2026)
 Commits: 17233d7, 8158364, ad8ea6b
-Test Status: ✅ All 171 validation tests passing
+Test Status: All 171 validation tests passing

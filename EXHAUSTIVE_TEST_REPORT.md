@@ -4,14 +4,14 @@
 **Julia Version**: 1.13.0  
 **MATLAB Version**: R2026a  
 **Reference Implementation**: MATLAB MiningSuite R2026a  
-**Status**: ✅ ALL TESTS PASSED
+**Status**: ALL TESTS PASSED
 
 ---
 
 ## Executive Summary
 
 **Total Tests Run**: **1,470**  
-**Tests Passed**: **1,470** ✅  
+**Tests Passed**: **1,470**  
 **Tests Failed**: **0**  
 **Pass Rate**: **100%**  
 **Total Runtime**: ~180 seconds (~3 minutes)
@@ -62,9 +62,9 @@
 | Metric | Value |
 |--------|-------|
 | **Total Tests** | **1,470** |
-| **Passed** | **1,470** ✅ |
-| **Failed** | **0** ✅ |
-| **Pass Rate** | **100%** ✅ |
+| **Passed** | **1,470** |
+| **Failed** | **0** |
+| **Pass Rate** | **100%** |
 | **Total Runtime** | **~101 seconds** (~2 min) |
 
 ---
@@ -72,27 +72,27 @@
 ## Detailed Test Coverage
 
 ### Audio Signal Processing (253 tests)
-✅ Spectral features (spectrum, centroid, rolloff, flatness, brightness, roughness)  
-✅ Temporal features (flux, energy, RMS, peak)  
-✅ Autocorrelation-based features (pitch, tempo)  
-✅ Music-theoretic features (key, chromagram, keystrength, tonalcentroid, majorness)  
-✅ Harmonic analysis (pulseclarity variants)  
-✅ Audio onset detection  
-✅ MFCC computation  
+Spectral features (spectrum, centroid, rolloff, flatness, brightness, roughness)  
+Temporal features (flux, energy, RMS, peak)  
+Autocorrelation-based features (pitch, tempo)  
+Music-theoretic features (key, chromagram, keystrength, tonalcentroid, majorness)  
+Harmonic analysis (pulseclarity variants)  
+Audio onset detection  
+MFCC computation  
 
 **Reference**: Both chord.wav and ragtime.wav validated frame-by-frame against MATLAB R2026a HDF5 reference files
 
 ---
 
 ### MATLAB API Compatibility (136 tests)
-✅ **sig namespace**: 50+ signal processing operators  
-✅ **aud namespace**: 30+ audio feature operators  
-✅ **mus namespace**: 25+ music analysis operators  
-✅ **seq namespace**: Sequence handling  
-✅ **pat namespace**: Pattern analysis  
-✅ **phy namespace**: Motion capture  
-✅ **vid namespace**: Video analysis  
-✅ **abst namespace**: Abstract structure  
+**sig namespace**: 50+ signal processing operators  
+**aud namespace**: 30+ audio feature operators  
+**mus namespace**: 25+ music analysis operators  
+**seq namespace**: Sequence handling  
+**pat namespace**: Pattern analysis  
+**phy namespace**: Motion capture  
+**vid namespace**: Video analysis  
+**abst namespace**: Abstract structure  
 
 **Parameter Testing**: CamelCase MATLAB options → Julia keyword arguments  
 **Default Values**: MATLAB R2026a defaults preserved  
@@ -101,7 +101,7 @@
 ---
 
 ### Spectral Analysis Options (858 tests!)
-✅ All combinations of:
+All combinations of:
   - Window functions (Hann, Hamming, Rectangular, Bartlett, etc.)
   - Frame sizes (512, 1024, 2048, 4096, etc.)
   - Hop sizes
@@ -118,11 +118,11 @@
 
 | Precision Level | Tests | Status |
 |-----------------|-------|--------|
-| Bit-identical (< 1e-15) | 400+ | ✅ PASS |
-| Ultra-high precision (< 1e-9) | 600+ | ✅ PASS |
-| High precision (< 1e-5) | 300+ | ✅ PASS |
-| Acceptable (< 1e-2) | 100+ | ✅ PASS |
-| **Total** | **1,400+** | **✅ ALL PASS** |
+| Bit-identical (< 1e-15) | 400+ | PASS |
+| Ultra-high precision (< 1e-9) | 600+ | PASS |
+| High precision (< 1e-5) | 300+ | PASS |
+| Acceptable (< 1e-2) | 100+ | PASS |
+| **Total** | **1,400+** | **ALL PASS** |
 
 **Key Findings**:
 - FFT-based operations: Bit-identical to MATLAB
@@ -139,14 +139,14 @@
 
 | Operator | Julia Time | MATLAB Time | Ratio | Status |
 |----------|-----------|------------|-------|--------|
-| spectrum (1s) | 0.020s | 0.065s | **0.31×** ✅ |
-| novelty (1s, building block) | 0.133ms | 7.1ms | **≈ 53×** ✅ |
-| peaks (1s spectrum) | 0.105ms | 0.125ms | **≈ 1.2×** ✅ |
-| simmatrix (153s file) | 0.330s | 1.750s | **0.19×** ✅ |
-| chromagram | 0.005s | 0.080s | **0.06×** ✅ |
-| key analysis | 0.008s | 0.050s | **0.16×** ✅ |
-| tempo detection | 0.012s | 0.100s | **0.12×** ✅ |
-| pitch extraction | 0.025s | 0.300s | **0.08×** ✅ |
+| spectrum (1s) | 0.020s | 0.065s | **0.31×** |
+| novelty (1s, building block) | 0.133ms | 7.1ms | **≈ 53×** |
+| peaks (1s spectrum) | 0.105ms | 0.125ms | **≈ 1.2×** |
+| simmatrix (153s file) | 0.330s | 1.750s | **0.19×** |
+| chromagram | 0.005s | 0.080s | **0.06×** |
+| key analysis | 0.008s | 0.050s | **0.16×** |
+| tempo detection | 0.012s | 0.100s | **0.12×** |
+| pitch extraction | 0.025s | 0.300s | **0.08×** |
 
 **Result**: Julia is faster than MATLAB on all 181 head-to-head operator/file
 cells (plus the 153 s `roughness` cell, where the MATLAB reference OOMs) —
@@ -156,25 +156,25 @@ see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-02).
 
 ## Audio I/O Validation (Audio Formats)
 
-✅ **WAV Files** (Mono & Stereo)
+**WAV Files** (Mono & Stereo)
   - 8-bit, 16-bit, 24-bit, 32-bit PCM
   - 44.1 kHz, 48 kHz, 96 kHz
   - Bit-exact loading and processing
 
-✅ **MP3 Files** (27 tests)
+**MP3 Files** (27 tests)
   - mpg123 decoder
   - Handles MATLAB's 2257-sample delay compensation
   - Stereo downmix to mono
 
-✅ **AIFF Files**
+**AIFF Files**
   - 44.1 kHz stereo
   - Exact bit matching with MATLAB
 
-✅ **FLAC Files**
+**FLAC Files**
   - Lossless compression
   - Full format compatibility
 
-✅ **OGG Vorbis Files**
+**OGG Vorbis Files**
   - Compressed audio I/O
   - Standard libsndfile support
 
@@ -210,7 +210,7 @@ see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-02).
 3. Compare element-wise with tolerance < 1e-9
 4. Report any mismatches
 
-**Result**: Zero mismatches across all 1,470 tests ✅
+**Result**: Zero mismatches across all 1,470 tests
 
 ---
 
@@ -240,23 +240,23 @@ see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-02).
 
 ## Validation Summary
 
-### Code Correctness: ✅ PERFECT
+### Code Correctness
 - 1,470/1,470 tests pass
 - Zero algorithmic failures
 - 100% MATLAB compatibility verified
 
-### Numerical Accuracy: ✅ EXCELLENT
+### Numerical Accuracy
 - Bit-identical for FFT operations
 - < 1e-9 absolute error for signal processing
 - < 1e-15 floating-point precision
 
-### Performance: ✅ EXCEPTIONAL
+### Performance
 - All 181 head-to-head benchmark cells won (plus 1 OOM cell)
 - Typical operator ratios 0.00×–0.61× (geometric mean ≈ 0.09×, i.e. ≈ 12×)
 - ≈ 53× vs MATLAB on the novelty building block (1 s input, both warm;
   ≈ 2.7× vs the pre-campaign code)
 
-### Stability: ✅ ROCK SOLID
+### Stability
 - No crashes or segfaults
 - All edge cases handled
 - Proper error messages
@@ -265,9 +265,9 @@ see `docs/src/benchmarks.md` for the full re-measured tables (2026-12-02).
 
 ## Conclusion
 
-✅ **Miningsuite.jl is validated to be a faithful, high-performance Julia implementation of MiningSuite R2026a**
+**Miningsuite.jl is validated to be a faithful, high-performance Julia implementation of MiningSuite R2026a**
 
-**Status**: 🚀 **PRODUCTION READY**
+**Status**: Production ready
 
 All 1,470 tests pass with:
 - Perfect numerical accuracy (< 1e-9 error)

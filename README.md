@@ -7,7 +7,7 @@
 
 A **Julia port** of the musical-audio analysis algorithms from **[MiningSuite](https://github.com/olivierlar/miningsuite)** (Olivier Lartillot), transcribed across **all eight namespaces** (`sig`, `aud`, `mus`, `pat`, `phy`, `seq`, `vid`, `abst`) and validated against **MATLAB R2026a**.
 
-## 🏆 Highlights
+## Highlights
 
 - **182/182 benchmark cells won** — 181 head-to-head wins plus the one 153 s `roughness` cell where MATLAB OOMs
 - **171 validation tests** — all core operators validated to < 1e-9 precision vs MATLAB R2026a
@@ -16,7 +16,7 @@ A **Julia port** of the musical-audio analysis algorithms from **[MiningSuite](h
 - **Headless visualization** — 25+ figures via Makie/CairoMakie, exportable to PNG/SVG/PDF
 - **MATLAB-compatible API** — same namespace structure, same operator names, same option names and defaults
 
-## 📚 Documentation
+## Documentation
 
 **→ [Read the full documentation](https://martinarielhartmann.github.io/MiningSuite.jl) ←**
 
@@ -27,7 +27,7 @@ The [docs site](https://martinarielhartmann.github.io/MiningSuite.jl) includes:
 - **[Coverage](https://martinarielhartmann.github.io/MiningSuite.jl/coverage.html)** — Function & option coverage matrix
 - **[API reference](https://martinarielhartmann.github.io/MiningSuite.jl/api.html)** — Complete docstring reference
 
-## ⚡ Performance
+## Performance
 
 **Latest Optimization Campaign (Dec 2026)**: the core DSP building blocks
 (`novelty`, `peaks`, `cepstrum`, `simmatrix`, `crosscor`, `autocor`) were
@@ -38,12 +38,12 @@ exposed publicly:
 
 | Function | Before/after (Julia) | vs MATLAB (1 s, both warm) | Status |
 |----------|---------|------------------|--------|
-| `novelty()` | **≈ 2.7×** (353 µs → 133 µs) | **≈ 53×** (133 µs vs 7.1 ms) | ✅ |
-| `peaks()` | **≈ 1.3×** (135 µs → 105 µs) | ≈ 1.2× (105 µs vs 125 µs) | ✅ |
-| `cepstrum()` | ~1× (3.02 ms → 3.00 ms) | — | ✅ |
-| `simmatrix()` | ~1× (66 µs → 63 µs) | — (BLAS fix: 8.2× at 153 s) | ✅ |
-| `crosscor()` | ~1× (2.31 ms → 2.19 ms) | — | ✅ |
-| `autocor()` | ~1× (5.71 ms → 4.84 ms) | — | ✅ |
+| `novelty()` | **≈ 2.7×** (353 µs → 133 µs) | **≈ 53×** (133 µs vs 7.1 ms) | yes |
+| `peaks()` | **≈ 1.3×** (135 µs → 105 µs) | ≈ 1.2× (105 µs vs 125 µs) | yes |
+| `cepstrum()` | ~1× (3.02 ms → 3.00 ms) | — | yes |
+| `simmatrix()` | ~1× (66 µs → 63 µs) | — (BLAS fix: 8.2× at 153 s) | yes |
+| `crosscor()` | ~1× (2.31 ms → 2.19 ms) | — | yes |
+| `autocor()` | ~1× (5.71 ms → 4.84 ms) | — | yes |
 
 **Real-World Impact**: full 16-step pipeline on the 153 s reference file:
 31.67 s (MATLAB R2026a) → **5.58 s** from scratch / **2.74 s** chained
@@ -58,7 +58,7 @@ Julia is **≈ 12× faster on average** (geometric mean ratio 0.09×):
 
 | Metric | Value |
 |--------|-------|
-| Benchmarks won | **182 of 182** (181 head-to-head + the 153 s `roughness` cell where MATLAB OOMs) ✅ |
+| Benchmarks won | **182 of 182** (181 head-to-head + the 153 s `roughness` cell where MATLAB OOMs) |
 | Typical operator ratios | **0.00×–0.61×** (geometric mean ≈ 0.09×, i.e. ≈ 12×) |
 | Pipeline speedup (153 s file) | **5.7×** from scratch, **11.6×** chained |
 | Core-function micro-benchmarks (1 s, warm) | `novelty()` **≈ 53×** vs MATLAB (≈ 2.7× before/after) |
@@ -67,7 +67,7 @@ Julia is **≈ 12× faster on average** (geometric mean ratio 0.09×):
 
 See the [**Benchmarks**](https://martinarielhartmann.github.io/MiningSuite.jl/benchmarks.html) page for detailed per-operator timings on seven audio files (2–153 s, WAV/AIFF/FLAC, mono/stereo), and [**MULTIFEATURE_OPTIMIZATION.md**](MULTIFEATURE_OPTIMIZATION.md) for optimization techniques.
 
-## 🚀 Installation
+## Installation
 
 ```julia
 using Pkg
@@ -77,7 +77,7 @@ Pkg.add("https://github.com/martinarielhartmann/MiningSuite.jl")
 
 Dependencies: `FFTW` (spectra), `WAV` (audio I/O), `mpg123_jll` (MP3), `libsndfile_jll` (AIFF/FLAC/OGG), `CairoMakie` (visualization).
 
-## 💡 Quick Start
+## Quick Start
 
 ```julia
 using Miningsuite
@@ -98,7 +98,7 @@ savefig(fig, "spectrum.png")
 
 See the [**Getting started**](https://martinarielhartmann.github.io/MiningSuite.jl/getting-started.html) guide and [`examples/demo.jl`](examples/demo.jl) for more examples.
 
-## ✅ Validation
+## Validation
 
 All 171 validation tests pass with < 1e-9 precision vs MATLAB R2026a:
 
@@ -115,19 +115,19 @@ julia --startup-file=no test/runtests.jl
 
 See the [**Validation**](https://martinarielhartmann.github.io/MiningSuite.jl/validation.html) page for detailed results and methodology.
 
-## 📊 Coverage
+## Coverage
 
 Miningsuite.jl implements **every top-level function** of MATLAB MiningSuite and validates it:
 
-- ✅ **26 core operators** tested and validated
-- ✅ **8 namespaces** (sig, aud, mus, seq, pat, phy, vid, abst)
-- ✅ **MATLAB-compatible API** — exact same names and options
-- ✅ **Audio I/O** — WAV, MP3, AIFF, FLAC, OGG
-- ✅ **Visualization** — 25+ figures via Makie
+- **26 core operators** tested and validated
+- **8 namespaces** (sig, aud, mus, seq, pat, phy, vid, abst)
+- **MATLAB-compatible API** — exact same names and options
+- **Audio I/O** — WAV, MP3, AIFF, FLAC, OGG
+- **Visualization** — 25+ figures via Makie
 
 See the [**Coverage**](https://martinarielhartmann.github.io/MiningSuite.jl/coverage.html) matrix for the complete list.
 
-## 🎯 Key Features
+## Key Features
 
 ### Audio Analysis
 - **Spectrum** — full FFT, STFT, CQT (constant-Q)
@@ -156,7 +156,7 @@ See the [**Coverage**](https://martinarielhartmann.github.io/MiningSuite.jl/cove
 
 ---
 
-## 📖 Full Documentation
+## Full Documentation
 
 For complete documentation, see the [**official docs site**](https://martinarielhartmann.github.io/MiningSuite.jl).
 
@@ -222,11 +222,11 @@ Miningsuite.jl validates **171 test cases** across 26 operators:
 
 ---
 
-## 📝 License
+## License
 
 MIT License — See [LICENSE](LICENSE) for details.
 
-## 🔗 References
+## References
 
 - **Original MATLAB MiningSuite** — https://github.com/olivierlar/miningsuite (Olivier Lartillot)
 - **MATLAB R2026a** — Reference implementation used for validation

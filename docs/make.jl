@@ -8,7 +8,9 @@ makedocs(
     root = @__DIR__,
     sitename = "Miningsuite.jl",
     authors = "Miningsuite Julia contributors",
-    remotes = nothing,
+    # concrete GitHub remote: enables the repo link in the navbar and
+    # source links on docstring pages
+    repo = Documenter.Remotes.GitHub("martinarielhartmann", "MiningSuite.jl"),
     checkdocs = :nowarn,
     format = Documenter.HTML(;
         prettyurls = false,
