@@ -25,12 +25,15 @@ jobs:
           version: '1.13'
       
       - name: Install dependencies
-        run: julia --project=docs -e 'using Pkg; Pkg.instantiate(); Pkg.resolve(); Pkg.precompile()'
+        run: |
+          julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'
       
       - name: Build documentation
-        run: julia --project=docs docs/make.jl
+        run: julia --startup-file=no --project=docs docs/make.jl
+        timeout-minutes: 20
       
       - name: Deploy to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
