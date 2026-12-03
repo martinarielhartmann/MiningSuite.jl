@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - master
+
+# The deploy step pushes the built site to the gh-pages branch, so the
+# workflow token needs write access to repository contents.
+permissions:
+  contents: write
   pull_request:
     branches:
       - master
