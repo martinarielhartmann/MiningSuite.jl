@@ -154,12 +154,16 @@ function paraminter(p1::ParamVal, p2::ParamVal)
     # parameters are never mutated.
     obj = param_copy(p2)
     if !isempty(p1.type.inter)
+        # MATLAB stores a single `seq.paraminter` in `type.inter`; the port
+        # keeps (possibly several) inter functions in a vector, so use the
+        # first one (its `func` and its `general` derived parameters).
         it = p1.type.inter
-        func = get(it, :func, missing)
+        it = it isa AbstractVector ? it[1] : it
+        func = Base.isdefined(it, :func) ? it.func : missing
+        general_ = Base.isdefined(it, :general) ? it.general : missing
         if isemptyval(func)
-            func = it.fields[1].func
+            error("paraminter: no inter function for type '", p1.type.name, "'")
         end
-        general_ = get(it, :general, missing)
         obj.inter = ParamVal(ParamType("inter"), func(p2.value, p1.value))
         obj.inter.type.general = general_
     end
@@ -234,6 +238,10 @@ function common(p1::ParamVal, p2::ParamVal, options = nothing)
     return obj
 end
 
+# MATLAB paramval.common: `if isempty(obj2) obj = obj2; return` — an empty
+# second argument is returned as-is (missing in the port).
+common(p1::ParamVal, p2::Missing) = p2
+
 """`implies`: does paramval obj1 imply obj2? (seq.paramval.implies)."""
 function implies(p1::ParamVal, p2::ParamVal; nargout = 1)
     # MATLAB value-class semantics: `param = obj2` copies, so the caller's
@@ -248,19 +256,26 @@ function implies(p1::ParamVal, p2::ParamVal; nargout = 1)
         test = false
         param.value = missing
     elseif p1.value isa Dict
+        # MATLAB: `param = obj2` is a deep copy and cleared fields are
+        # written into the copy (`param.value.(f) = []`). The port's
+        # `param_copy` is shallow (it shares p2's dict), and a dict with a
+        # concrete value type (e.g. Dict{String,Float64}) cannot hold
+        # `missing` — so work on a fresh copy that can.
+        val = Dict{Any,Any}(param.value)
         test = true
         for (k, v) in p1.value
             v2 = get(p2.value, k, missing)
             if !val_empty(v2) && (val_empty(v) ||
                (!(_isinf(v2) && sign(v) == sign(v2)) && v != v2))
                 test = false
-                param.value[k] = missing
+                val[k] = missing
             end
         end
-        if p1.name == "dia" && val_empty(get(param.value, "letter", missing))
-            param.value["accident"] = missing
-            param.value["octave"] = missing
+        if p1.name == "dia" && val_empty(get(val, "letter", missing))
+            val["accident"] = missing
+            val["octave"] = missing
         end
+        param.value = val
     else
         if p1.value isa Number
             test = abs(p1.value - p2.value) < 0.02
@@ -306,9 +321,14 @@ _isinf(x) = x isa Number && isinf(x)
 _inter(pv::ParamVal) = pv.inter isa AbstractVecOrMat ? pv.inter :
                        (isemptyval(pv.inter) ? [] : [pv.inter])
 
+# MATLAB paramval.implies_fast: `if isa(obj2,'seq.paramtype') || isempty(obj2)
+# test = true; return` — a type-only or empty second argument is implied.
+implies_fast(p1::ParamVal, p2::ParamType) = true
+implies_fast(p1::ParamVal, p2::Missing) = true
+
 """`implies_fast` (seq.paramval.implies_fast)."""
 function implies_fast(p1::ParamVal, p2::ParamVal)
-    if p2 isa ParamType || isemptyval(p2)
+    if isemptyval(p2)
         return true
     end
     if (isemptyval(p1) || isempty(_inter(p1))) && !isempty(_inter(p2))
@@ -442,11 +462,14 @@ function isdefined(pv::ParamVal)
     elseif isempty(_inter(pv))
         return any(isdefined, general(pv))
     else
-        return isdefined(_inter(pv))
+        # MATLAB: `obj.inter.isdefined` — the inter is a single paramval
+        # (the first element of the port's inter list)
+        return isdefined(_inter(pv)[1])
     end
 end
 isvaldefined(pv::ParamVal) = !val_empty(pv.value)
-isinterdefined(pv::ParamVal) = isempty(_inter(pv)) ? false : isdefined(_inter(pv))
+isinterdefined(pv::ParamVal) =
+    isempty(_inter(pv)) ? false : isdefined(_inter(pv)[1])
 
 # ---------------------------------------------------------------------------
 # ParamStruct
@@ -638,8 +661,8 @@ mutable struct SeqEvent
     function SeqEvent(sequence = missing, parameter = missing,
                       prev = missing, suffix = missing)
         o = new(sequence, missing, parameter,
-                missing, missing, suffix,
-                missing, missing, missing, missing,
+                prev, missing, suffix,
+                missing, Vector{Any}(), missing, Vector{Any}(),
                 missing, missing, missing, missing, missing,
                 0, 0, missing, missing)
         if !isemptyval(prev)
@@ -664,18 +687,30 @@ function extend(prefix, suffix, param)
     return extension_routine(obj, prefix, suffix)
 end
 
+# MATLAB event-link fields (`previous` / `next` / `extension` / `issuffix`)
+# hold either a single event or an array of them (empty when unset); these
+# helpers normalize for iteration / append.
+function _each_event(v)
+    v isa AbstractVector ? v : (isemptyval(v) ? Any[] : Any[v])
+end
+function _append_event(v, e)
+    out = _each_event(v)
+    push!(out, e)
+    return out
+end
+
 """`extension_routine` (seq.event.extension_routine)."""
 function extension_routine(obj, prefix, suffix)
     obj.extends = prefix
-    prefix.extension = [prefix.extension, obj]
-    suffix.issuffix = [suffix.issuffix, obj]
+    prefix.extension = _append_event(prefix.extension, obj)
+    suffix.issuffix = _append_event(suffix.issuffix, obj)
     obj.previous = prefix.previous
     obj.next = suffix.next
-    for p in prefix.previous
-        p.next = [p.next, obj]
+    for p in _each_event(prefix.previous)
+        p.next = _append_event(p.next, obj)
     end
-    for n in suffix.next
-        n.previous = [n.previous, obj]
+    for n in _each_event(suffix.next)
+        n.previous = _append_event(n.previous, obj)
     end
     return obj
 end

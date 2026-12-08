@@ -803,7 +803,7 @@ function data_sum(d::SigData, field = "element"; adjacent = 1, keep = false)
             end
         else
             nc1 = size(content, ax)
-            nc2 = cdiv(nc1, adjacent)
+            nc2 = Base.div(nc1 - 1, adjacent) + 1  # ceiling division
             res = nothing
             for j in 1:nc2
                 seg = selectdim(content, ax, (j - 1) * adjacent + 1 :
@@ -813,21 +813,23 @@ function data_sum(d::SigData, field = "element"; adjacent = 1, keep = false)
                 s = sum(seg; dims = ax)
                 res = res === nothing ? s : cat(res, s; dims = ax)
             end
-            content = ndims(res) == ndims(content) ?
-                selectdim(res, ax, 1) : res
-            dims = deleteat!(dims, i)
+            # MATLAB: all per-block sums are concatenated along the field
+            # and the named dimension is kept (size nc2) when adjacent >= 2
+            # (it is only removed for adjacent < 2).
+            content = res
         end
     end
     return SigData(content; dims = dims, layers = d.layers,
                    multioutput = d.multioutput)
 end
 
-"""Internal: drop axis `i` (1-based) from an array."""
+"""Internal: drop axis `i` (1-based) from an array (size must be 1)."""
 function _drop_dim(a, i)
     if ndims(a) == 1
         return a
     end
-    return permutedims(selectdim(a, i, 1), collect(setdiff(1:ndims(a), i)))
+    # `selectdim` already removes the axis and keeps the others in order.
+    return copy(selectdim(a, i, 1))
 end
 
 """Mean over a named dimension (sig.data.mean)."""
@@ -858,7 +860,8 @@ function data_center(d::SigData, field = "element")
         m = _drop_dim(m, ax)
         # reshape the reduced mean back to `nd` axes with a unit axis at `ax`
         shp = Tuple(ntuple(j -> j == ax ? 1 : size(m, j < ax ? j : j - 1), nd))
-        content .-= reshape(m, shp)
+        # out-of-place: integer content must promote to float (MATLAB `x - mean`)
+        content = content .- reshape(m, shp)
     end
     return SigData(content; dims = copy(d.dims), layers = d.layers,
                    multioutput = d.multioutput)
@@ -1020,7 +1023,10 @@ function data_apply(d::SigData, func, argin = Any[];
     end
     # scalar results: build the output array
     if all(r -> r isa Number, results)
-        if length(results) == 1 && prod(Int, sizes) == 1
+        # `sizes` is empty when maxdimfunc = 0 (the whole array is one slice);
+        # the empty product is 1, matching the MATLAB single-result case.
+        nslice = isempty(sizes) ? 1 : prod(Int, sizes)
+        if length(results) == 1 && nslice == 1
             # single slice: MATLAB returns the scalar result as-is
             return SigData(results[1]; dims = copy(pdims[1:mdf]),
                            layers = d.layers, multioutput = d.multioutput)
@@ -1049,7 +1055,10 @@ function data_median(d::SigData, field, order, offset)
     isempty(di) && error("data_median: unknown dimension $field")
     i = _dim_axis(d.content, d.dims, di[1])
     n = size(d.content, i)
-    out = similar(d.content)
+    # The result mixes the content with a float (median of a float window),
+    # so integer content must promote the output to float (MATLAB is double).
+    out = (d.content isa AbstractArray{<:Integer}) ?
+          similar(d.content, Float64) : similar(d.content)
     for k in CartesianIndices(size(d.content))
         idx = Tuple(k.I)
         pos = idx[i]

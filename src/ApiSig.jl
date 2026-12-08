@@ -1116,26 +1116,28 @@ end
 
 """
     novelty(x; FrameSize=0.05, FrameHop=1.0, Distance="cosine", 
-            K=Inf, Similarity="oneminus", View="Standard", 
+            K=Inf, Similarity="exponential", View="Standard", 
             Half=true, Normal=true)
 
 Frame novelty score. MATLAB counterpart: `sig.novelty`.
 
 Parameters:
-* `K` / `Width` — kernel size (Inf for full lookback, default Inf)
-* `Similarity` / `Measure` — similarity function (default "oneminus", or "exponential")
-* `View` — output view ("Standard" default, "TimeLag", "Horizontal")
-* `Half` — use half-window in background analysis (Boolean, default true)
-* `Normal` — normalize result (Boolean, default true)
+* `K` / `Width` / `KernelSize` — kernel size (Inf for full lookback, default
+  Inf; finite K forces `Half=false` and the TimeLag view, as in MATLAB)
+* `Similarity` / `Measure` — similarity function (default "exponential",
+  the MATLAB default; or "oneminus", or a Function)
+* `View` — matrix view ("Standard" default, "TimeLag", "Horizontal")
+* `Half` — keep half the matrix (Boolean, default true; ignored for finite K)
+* `Normal` — kept for API compatibility (a no-op, as in MATLAB)
 """
 function novelty(x; FrameSize = 0.05, FrameHop = 1.0, Distance = "cosine",
-                 K = Inf, Similarity = "oneminus", View = "Standard",
+                 K = Inf, Similarity = "exponential", View = "Standard",
                  Half = true, Normal = true)
     x = as_signal(x)
-    dist = lowercase(string(Distance)) == "euclidean" ? :euclidean : :cosine
-    view_sym = lowercase(string(View)) == "timelag" ? :timelag : :standard
+    dist = _simmatrix_distance_symbol(Distance)
+    view_sym = _simmatrix_view_symbol(View, 0)
     return _novelty(x; fsize = FrameSize, fhop = FrameHop, distance = dist,
-                    K = K, simf = string(Similarity), view = view_sym,
+                    K = K, simf = Similarity, view = view_sym,
                     half = onoff(Half), normal = onoff(Normal))
 end
 

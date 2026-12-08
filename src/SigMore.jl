@@ -77,7 +77,9 @@ function _cepstrum_real(S, sr::Real, min::Real, max::Real)
     end
     FFTW.mul!(stt.out, stt.plan, y)
     len = Base.min(ceil(Int, max * sr), L - 1)
-    st = Base.min(ceil(Int, min * sr) + 1, len)
+    # MATLAB: `start = ceil(min*sr)+1` is NOT clamped to `len`, so
+    # `y(start:len)` is empty when `min >= max`.
+    st = Base.max(1, ceil(Int, min * sr) + 1)
     out_len = Base.max(0, len - st + 1)
     
     if out_len == 0
@@ -118,7 +120,8 @@ function _cepstrum_complex(F, sr::Real, min::Real, max::Real)
     y = fft(x2)
     
     len = Base.min(ceil(Int, max * sr), floor(Int, length(y) / 2))
-    st = Base.min(ceil(Int, min * sr) + 1, len)
+    # MATLAB: `start` is not clamped to `len` (empty when `min >= max`).
+    st = Base.max(1, ceil(Int, min * sr) + 1)
     
     out_len = Base.max(0, len - st + 1)
     if out_len == 0
@@ -240,6 +243,10 @@ simmatrix(V::AbstractMatrix; kwargs...) = _simmatrix_core(V; kwargs...)
 function _simmatrix_core(V; distance::Symbol = :cosine, K::Real = Inf,
                          view::Symbol = :standard, half::Bool = false,
                          dissimilar::Bool = false, simf = "oneminus")
+    # MATLAB `pdist`/`simatrix` accepts any numeric frame matrix; work in
+    # Float64 (the full Gram path and `_simmatrix_normalize` assume it —
+    # in-place normalisation of an integer matrix throws an InexactError).
+    V = eltype(V) == Float64 ? V : Matrix{Float64}(V)
     D = _simmatrix_distance(V, distance, K, view, half)
     return _simmatrix_simf(D, dissimilar, simf)
 end
@@ -399,8 +406,11 @@ function _simmatrix_normalize(V)
     @inbounds for i in axes(W, 2)
         nm = _nrm(view(W, :, i))
         if !isnan(nm) && nm > 0
-            # In-place normalization
-            @. view(W, :, i) = view(W, :, i) / nm
+            # In-place normalization (explicit loop: `@.` with a `view` LHS
+            # expands to an undefined local `view` in this Julia build)
+            for r in axes(W, 1)
+                W[r, i] = W[r, i] / nm
+            end
         end
     end
     return W
@@ -456,16 +466,22 @@ function _simdist_pair(a, b, metric)
         end
         return s / length(a)
     elseif metric == :jaccard
-        num = 0.0
+        # MATLAB pdist2 `jac`: fraction of the union support (positions where
+        # either value is nonzero) whose values differ; NaN for the empty
+        # support (and when either observation contains a NaN).
+        if any(isnan, a) || any(isnan, b)
+            return NaN
+        end
+        num = 0
         den = 0
         @inbounds for i in eachindex(a)
             if a[i] != 0 || b[i] != 0
-                num += a[i] * b[i]
                 den += 1
+                a[i] != b[i] && (num += 1)
             end
         end
         den == 0 && return NaN
-        return 1 - num / den
+        return num / den
     elseif metric == :spearman
         return 1 - _sim_pearson(_rankavg(a), _rankavg(b))
     end
@@ -537,10 +553,17 @@ is replaced by a direct computation, which is exact for the kernel sizes used
 here.
 """
 function convolve2(A, B; shape::Symbol = :same)
+    # 1-D inputs follow MATLAB `conv2` semantics: `A` a column vector, the
+    # kernel `B` a row vector (`1:n` is 1×n in MATLAB).
+    A = A isa AbstractVector ? reshape(A, :, 1) : A
+    B = B isa AbstractVector ? reshape(B, 1, :) : B
     C = _conv2_full(A, B)
     if shape == :same
         m, n = size(A); p, q = size(B)
-        r0 = (p - 1) ÷ 2 + 1; c0 = (q - 1) ÷ 2 + 1
+        # MATLAB `conv2(..., 'same')` offset: `n÷2+1` (for even kernel sizes
+        # this differs from `(n-1)÷2+1`; verified against R2026a with a 1×2
+        # kernel, where the crop starts at column 2 of the full output).
+        r0 = p ÷ 2 + 1; c0 = q ÷ 2 + 1
         return C[r0:(r0 + m - 1), c0:(c0 + n - 1)]
     elseif shape == :full
         return C
@@ -549,15 +572,20 @@ function convolve2(A, B; shape::Symbol = :same)
 end
 
 function _conv2_full(A, B)
+    # 1-D kernels are row vectors (MATLAB `1:n` is 1×n)
+    B = B isa AbstractVector ? reshape(B, 1, :) : B
     m, n = size(A); p, q = size(B)
-    Bf = B[reverse(1:p), reverse(1:q)]
+    # Direct 2-D convolution: C[i+a-1, j+b-1] += A[i,j]*B[a,b] is exactly
+    # `conv2(A, B, 'full')` (verified against MATLAB R2026a, incl. even
+    # kernel sizes).  Flipping B here (as an FFT-style pre-step) would turn
+    # the result into a cross-correlation.
     C = zeros(m + p - 1, n + q - 1)
     for i in 1:m
         for j in 1:n
             ai = A[i, j]
             for a in 1:p
                 for b in 1:q
-                    C[i + a - 1, j + b - 1] += ai * Bf[a, b]
+                    C[i + a - 1, j + b - 1] += ai * B[a, b]
                 end
             end
         end
@@ -568,96 +596,187 @@ end
 # ---------------------------------------------------------------------------
 # novelty : checkerboard-gauss novelty curve on the similarity matrix
 # ---------------------------------------------------------------------------
-"""  
-    novelty(x; fsize=0.05, fhop=1.0, distance=:cosine, K=Inf, 
-            simf="oneminus", view=:standard, half=true, normal=true) -> Vector{Float64}
+"""
+    novelty(x; fsize=0.05, fhop=1.0, distance=:cosine, K=Inf,
+            simf="exponential", view=:standard, half=true, normal=true) -> Vector{Float64}
 
-Novelty (sig.novelty): the novelty curve, the sum of the squared "background 
-surprise" of each frame relative to its past frames (a faithful port of the 
-`algo_inf` routine when K=Inf, which is the default).
+Novelty (sig.novelty): faithful port of MATLAB's `sig.novelty`.
 
-When `K < Inf`, computes a kernel-limited novelty using only the past `K`
-frames as background, enabling efficient memory-limited analysis.
+The frame similarity matrix is built with `simmatrix` using the given `simf`
+(default `"exponential"`, the MATLAB novelty default) and passed to the
+scoring routine:
 
-* `distance` — similarity metric (`:cosine`, `:euclidean`, etc.)
-* `K` — kernel size limit (Inf for full lookback, default Inf)
-* `simf` — similarity function ("oneminus" default, "exponential", or Function)
-* `view` — matrix view (`:standard` default, `:timelag` for lag-based)
-* `half` — use half-window in background (Boolean, default true)
-* `normal` — normalize result (Boolean, default true)
+* `K = Inf` (default): the `algo_inf` routine — for each frame, the sum of
+  positive "background surprise" differences over its past frames (lower
+  triangular similarity matrix).
+* `K < Inf`: the `algo_K` routine — MATLAB forces `half = false` and the
+  `:standard` view to `:timelag`; the score is a checkerboard-gauss
+  convolution of the normalised TimeLag similarity, with rows outside the
+  active region padded with `NaN`.
+* `normal` — kept for API compatibility; a no-op, matching the MATLAB
+  implementation (whose `after` routine is empty).
+
+Verified against MATLAB R2026a (chord: K=Inf and K=7).
 """
 function novelty(x::Signal; fsize::Real = 0.05, fhop::Real = 1.0,
-                 distance::Symbol = :cosine, K::Real = Inf, 
-                 simf = "oneminus", view::Symbol = :standard,
+                 distance::Symbol = :cosine, K::Real = Inf,
+                 simf = "exponential", view::Symbol = :standard,
                  half::Bool = true, normal::Bool = true)
+    # MATLAB `novelty.init`: finite K forces half=0 and Standard→TimeLag
+    if !isinf(K)
+        half = false
+        view = view == :standard ? :timelag : view
+    end
     D = simmatrix(x; fsize = fsize, fhop = fhop, distance = distance,
-                  dissimilar = true, K = K, view = view,
+                  dissimilar = false, K = K, view = view,
                   half = half, simf = simf)
-    l = view == :timelag ? size(D, 2) : size(D, 1)
-    score = zeros(l)
-    
-    # Pre-compute K limit for all iterations (avoid repeated ceil calls)
-    K_limit = isinf(K) ? typemax(Int) : Int(ceil(K))
-    
-    @inbounds for i in 3:l
-        r_start = isinf(K) ? 1 : max(1, i - K_limit - 1)
-        col_start = isinf(K) ? 1 : max(1, i - K_limit - 1)
-        
-        # Background frames from col_start to i-2
-        n_bg = i - col_start - 1
-        if n_bg >= 1
-            # Compute mean and variance efficiently in one pass
-            m, s = _mean_std_view(D, r_start, i-2, col_start, i-2)
-            
-            # Only check rows that have valid data
-            @inbounds for r in r_start:(i-2)
-                if s > 0  # Only if there's variation in background
-                    threshold = min(D[r, i-1], max(m - 2*s, 0))
-                    if D[r, i] > threshold
-                        score[i] += (D[r, i] - m)^2
-                    end
+    if isinf(K)
+        score = _algo_inf(D)
+    else
+        # MATLAB: `cgs = min(K, x.diagwidth)`; with `diagwidth = 2*floor(K/2)+1
+        # >= K` this is `K` itself (integer K).
+        cgs = floor(Int, K)
+        cg = _checkergauss(cgs, view) / cgs
+        score = _algo_K(D, cg)
+    end
+    # `normal` is a no-op, as in MATLAB (the `after` routine is empty).
+    return score
+end
+
+# MATLAB `checkergauss` (novelty.m): checkerboard-modulated 2-D gaussian.
+# Note: MATLAB declares `y = zeros(2*N, N)` but the loop runs `i = 1:2*N+1`,
+# so indexed assignment auto-expands the result to `(2N+1) x N`.
+function _checkergauss(N::Int, transf::Symbol)
+    hN = (N - 1) / 2 + 1
+    if transf == :timelag || transf == :standard
+        y = zeros(2 * N + 1, N)
+        for j in 1:N
+            for i in 1:(2 * N + 1)
+                g = exp(-((((i - N) - (j - hN)) / hN)^2 + ((j - hN) / hN)^2) * 4)
+                if xor(j > hN, j - hN > i - N)
+                    y[i, j] = -g
+                elseif j > hN + i || j - hN < i - 2 * N
+                    y[i, j] = 0.0
+                else
+                    y[i, j] = g
                 end
             end
         end
-    end
-    
-    if normal
-        # Normalize by max score for consistency
-        max_score = maximum(score)
-        if max_score > 0
-            @. score = score / max_score
+        return y
+    else  # Horizontal
+        y = zeros(N, N)
+        for i in 1:N
+            for j in 1:N
+                g = exp(-(((i - hN) / hN)^2 + ((j - hN) / hN)^2) * 4)
+                if xor(j - hN > floor((i - hN) / 2), j - hN > floor((hN - i) / 2))
+                    y[i, j] = -g
+                else
+                    y[i, j] = g
+                end
+            end
         end
+        return y
+    end
+end
+
+# MATLAB `algo_inf` (novelty.m): background-surprise novelty, K = Inf path.
+function _algo_inf(x::AbstractMatrix{<:Real})
+    l = size(x, 2)
+    score = zeros(l)
+    for i in 3:l
+        # `bloc(r, :)` = `x[i-1-r, 1:i-1]` for r = 1..(i-2): the past rows in
+        # reverse order, truncated before the current frame.
+        stopidx = Int[]
+        for r in 1:(i - 2)
+            k = i - 1 - r
+            row = view(x, k, 1:i - 1)
+            m = mean(row)
+            sd = _std(row)
+            mn = minimum(row)
+            thr = min(x[k, i - 1], max(m - 2 * sd, mn))
+            if x[k, i] > thr
+                push!(stopidx, r)
+            end
+        end
+        stop = 0
+        if length(stopidx) < 2
+            stop = i - 1
+        else
+            stop2 = vcat(stopidx, stopidx[end] + 1)
+            stopp = 0
+            for p in 1:length(stopidx)
+                if stop2[p + 1] - stop2[p] == 1 &&
+                   (stop2[p + 2] - stop2[p + 1]) == (stop2[p + 1] - stop2[p])
+                    stopp = p
+                    break
+                end
+            end
+            stop = stopp == 0 ? i - 1 : stop2[stopp]
+        end
+        # `dist = sum(diff([x(i-stop:i-2, i), x(i-stop:i-2, i-1)], 1, 2))`
+        dist = 0.0
+        for r in (i - stop):(i - 2)
+            dist += x[r, i - 1] - x[r, i]
+        end
+        score[i] = max(dist, 0.0)
     end
     return score
 end
 
-# Efficient combined mean/std computation with @view to avoid allocations
-function _mean_std_view(D::AbstractMatrix, r::Int, r_max::Int, c::Int, c_max::Int)
-    # Compute mean and std for D[r:r_max, c:c_max] but only for frame at row r
-    if c >= c_max
-        return 0.0, 0.0
+# MATLAB `algo_K` (novelty.m): checkerboard-gauss novelty, finite K path.
+# MATLAB `max`/`min` ignore NaN by default.
+function _algo_K(x::AbstractMatrix{<:Real}, cg)
+    fin = x[.!isnan.(x)]
+    ma = maximum(fin)
+    mi = minimum(fin)
+    x = 2 * (x .- mi) / (ma - mi) .- 1
+    x[isnan.(x)] .= 0.0
+    cv = convolve2(x, cg)
+    nl = size(cv, 1)
+    if nl == 0
+        @warn "WARNING IN NOVELTY: No frame decomposition. The novelty score cannot be computed."
+        return Float64[]
     end
-    
-    # Use the first row (r) to compute stats over columns c:c_max
-    s = 0.0
-    s2 = 0.0
-    n = 0
-    
-    @inbounds for col in c:c_max
-        val = D[r, col]
-        s += val
-        s2 += val * val
-        n += 1
+    score = copy(cv[nl ÷ 2, :])
+    d = diff(score)
+    incr = findall(d .>= 0)
+    if !isempty(incr)
+        decr = findall(d .<= 0)
+        if incr[1] > 1
+            score[1:incr[1] - 1] .= NaN
+        end
+        if !isempty(decr) && decr[end] < length(score)
+            r0 = decr[end] + 1
+            score[r0:end] .= NaN
+        end
+        d = diff(score)
+        incr = findall(d .>= 0)
+        sco2 = score
+        if !isempty(incr)
+            sco2 = view(sco2, 1:incr[end] + 1)
+        end
+        decr = findall(d .<= 0)
+        if !isempty(decr) && decr[1] > 2
+            r0 = decr[1] - 1
+            sco2 = view(sco2, r0:length(sco2))
+        end
+        sco2fin = sco2[.!isnan.(sco2)]
+        if !isempty(sco2fin)
+            mins = minimum(sco2fin)
+            nm = isnan.(score)
+            rang = findall(.!nm .& (score .>= mins))
+            if !isempty(rang)
+                if rang[1] > 1
+                    score[1:rang[1] - 1] .= NaN
+                end
+                if rang[end] < length(score)
+                    r0 = rang[end] + 1
+                    score[r0:end] .= NaN
+                end
+            end
+        end
     end
-    
-    if n <= 1
-        return s / n, 0.0
-    end
-    
-    m = s / n
-    var = s2 / n - m * m
-    std = sqrt(max(0.0, var))  # Clamp to avoid negative due to rounding
-    return m, std
+    return score
 end
 
 _std(v) = sqrt(max(0.0, sum(abs2, v .- mean(v)) / (length(v) - 1)))

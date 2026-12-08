@@ -77,7 +77,7 @@ function point_record(p::Point; path = "record.png", framerate = 10)
                ylabel = "y (mm)", zlabel = "z (mm)")
     N, M, _ = size(p)
     # subsample the frames (MATLAB plots every 1/framerate second)
-    step_ = max(1, cdiv(N, framerate))
+    step_ = max(1, Base.div(N - 1, framerate) + 1)  # ceiling division
     for k in 1:M
         n = 1:step_:N
         lines!(ax, p[n, k, 1], p[n, k, 2], p[n, k, 3];

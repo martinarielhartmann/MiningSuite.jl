@@ -1,0 +1,14 @@
+# Coverage artifacts (Coverage.jl per-file .cov files, temp pid dirs)
+*.cov
+_cov_pids_*/
+
+# Documenter build output — built and deployed by the docs workflow;
+# only the PNG assets under docs/build/assets are committed
+docs/build/*.html
+docs/build/objects.inv
+docs/build/search_index.js
+docs/build/.documenter-siteinfo.json
+docs/build/assets/documenter.js
+docs/build/assets/themeswap.js
+docs/build/assets/warner.js
+docs/build/assets/themes/

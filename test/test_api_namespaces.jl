@@ -54,7 +54,13 @@ function test_api_namespaces!(x::Signal, wav)
             # unimplemented non-default options -> ArgumentError
             @test_throws ArgumentError aud.spectrum(x; Resonance = 1)
             @test_throws ArgumentError aud.flux(x; Complex = 1)
-            @test_throws ArgumentError aud.pitch(x; Autocor = 1)
+            # Autocor is accepted as 0/1 (MATLAB: both select the same
+            # default pipeline, since Cepstrum/Spectrum/AutocorSpectrum are
+            # unported); anything else is rejected. (Compare the frequency
+            # vector — the full result contains a PeakResult, whose == is
+            # identity, so a whole-tuple == would always fail.)
+            @test aud.pitch(x; Autocor = 1)[1] == aud.pitch(x)[1]
+            @test_throws ArgumentError aud.pitch(x; Autocor = 2)
             # aud.tempo: Threshold/Contrast are forwarded, Resonance is
             # accepted (MATLAB's aud.tempo never applies it)
             @test length(aud.tempo(x)) == 3
