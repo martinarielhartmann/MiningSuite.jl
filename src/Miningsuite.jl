@@ -238,9 +238,9 @@ export Signal, loadwav, loadaudio, loadaudio_raw, duration,
        mir_onsets, MirOnsets, stat_curve,
        # MIRtoolbox feature battery (mirfeatures) + spectral shape helper
        features, specmoments,
-       # MIRtoolbox emotion (miremotion / mirfluctuation / mirhcdf /
+       # MIRtoolbox fluctuation / emotion (mirfluctuation / mirhcdf /
        # mirtemporary / miremotionPT)
-       Emotion, emotion, fluctuation_spectrum, temporary,
+       fluctuation_spectrum, temporary,
        EmotionPT, emotion_pt, EMOTIONPT_LABELS,
        # MIRtoolbox machine learning (mircluster / mirclassify / mirquery /
        # mirdist)

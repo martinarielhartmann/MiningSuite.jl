@@ -779,8 +779,7 @@ Model note: MATLAB R2026a's `mus.emotion` wraps the 2009 Eerola model
 (`miremotion`); this port maps `mus.emotion` to the **miremotionPT**
 model instead (Box-Cox + multiple linear regression on the 65-feature
 `features(x; Stat=true)` vector) — the model recommended in the mirt
-sources. The 2009 Eerola model remains available as top-level
-[`Miningsuite.emotion`](@ref).
+sources. The uncalibrated 2009 Eerola model is not ported.
 
 Returns an [`EmotionPT`](@ref): valence, energy arousal, tension arousal,
 anger, fear, happiness, sadness, tenderness. As in MATLAB, a NaN feature
