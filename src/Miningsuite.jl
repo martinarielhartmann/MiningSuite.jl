@@ -143,6 +143,15 @@ include("ApiVid.jl")
 include("ApiAbst.jl")
 
 # ---------------------------------------------------------------------------
+# MIRtoolbox feature battery (novelty operators, emotion, ML, metre)
+# ---------------------------------------------------------------------------
+include("Novelty.jl")
+include("Eerola.jl")
+include("Ml.jl")
+include("Metre.jl")
+include("MirFeatures.jl")   # features (MIRtoolbox mirfeatures battery)
+
+# ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 export Signal, loadwav, loadaudio, loadaudio_raw, duration,
@@ -219,6 +228,23 @@ export Signal, loadwav, loadaudio, loadaudio_raw, duration,
        sig_sindex, sig_resample, sig_trim, sig_extract,
        # mus theory
        majorness, tonalcentroid, hcdf, brightness,
+       # MIRtoolbox novelty battery (mirlowenergy / mirfdw / mirregularity /
+       # mirbeatspectrum / mirharmonicity / mirinharmonicity / mironsets /
+       # mirstat)
+       lowenergy, fdw, regularity, beatspectrum, harmonicity, inharmonicity,
+       mir_onsets, MirOnsets, stat_curve,
+       # MIRtoolbox feature battery (mirfeatures) + spectral shape helper
+       features, specmoments,
+       # MIRtoolbox emotion (miremotion / mirfluctuation / mirhcdf /
+       # mirtemporary / miremotionPT)
+       Emotion, emotion, fluctuation_spectrum, temporary,
+       # MIRtoolbox machine learning (mircluster / mirclassify / mirquery /
+       # mirdist)
+       KMeans, Gmm, Classify,
+       kmeans_fit, cluster_fit, gmm_init, gmm_fit,
+       dist_matrix, emd, classify_fit, predict, query,
+       # MIRtoolbox metre (mirmetre / mirmetroid)
+       Metre, metre, metroid,
        mus_play, mus_output,
        roughness, audenvelope,
        # aud.filterbank (MATLAB-faithful)

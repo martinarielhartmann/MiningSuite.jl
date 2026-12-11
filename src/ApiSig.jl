@@ -626,7 +626,9 @@ end
 
 Root-mean-square. MATLAB counterpart: `sig.rms`.
 Note: as in the MATLAB reference implementation, the default (non-median)
-result is `sqrt(sum(x.^2))` of the whole signal.
+result is `sqrt(sum(x.^2))` of the whole signal. With `Frame=true` the
+framed version matches MATLAB `mirrms`: rectangular (unwindowed) frames
+and true RMS per frame, `sqrt(sum(x²)/l)`.
 """
 function rms(x; Median = 0, Frame = false, FrameSize = 0.05, FrameHop = 0.5)
     x = as_signal(x)
@@ -636,8 +638,11 @@ function rms(x; Median = 0, Frame = false, FrameSize = 0.05, FrameHop = 0.5)
     f(v) = onoff(Median) ? Base.sqrt(Statistics.median(v.^2)) :
                       Base.sqrt(Base.sum(v.^2))
     if onoff(Frame)
-        F = _frame(x; fsize = FrameSize, fhop = FrameHop)
-        y = frame_wise(f, F)
+        # MATLAB `mirrms`: rectangular frames, true RMS = sqrt(sum(x²)/l).
+        F = _frame(x; fsize = FrameSize, fhop = FrameHop, window = :rect)
+        g(v) = onoff(Median) ? Base.sqrt(Statistics.median(v.^2)) :
+                           Base.sqrt(Statistics.mean(v.^2))
+        y = frame_wise(g, F)
         hop = FrameHop * FrameSize
         return Envelope(y, (0:size(F, 2)-1) .* hop)
     end

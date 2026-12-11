@@ -7,10 +7,11 @@
 
 Frame the signal into a `nsamples × nframes` matrix (sig.frame). `fsize` is
 the frame length in seconds and `fhop` a ratio of `fsize`. Each frame is
-windowed (default symmetric Hamming).
+windowed (default symmetric Hamming); `window = false` returns the raw
+frames, as MATLAB `mirframe` does.
 """
 function frame(x::Signal; fsize::Real = 0.05, fhop::Real = 0.5,
-               window::Symbol = :hamming)
+               window::Union{Symbol,Bool} = :hamming)
     sr = x.sr
     N = length(x)
     # MATLAB `sig.frame`: the hop is computed from the *unfloored* frame
@@ -20,14 +21,20 @@ function frame(x::Signal; fsize::Real = 0.05, fhop::Real = 0.5,
     h = fhop * (fsize * sr)
     l = floor(Int, fsize * sr)
     nfr = nframes(N, l, h)
-    w = _window(window, l)
+    # `window = false` replicates MATLAB `mirframe`, which frames the raw
+    # signal without applying a window
+    w = window === false ? nothing : _window(window, l)
     F = zeros(l, nfr)
     starts = framestarts(nfr, h)
     @inbounds for i in 1:nfr
         st = starts[i]
         # zero-pad when the (last) frame extends past the end of the signal
         n = min(l, N - st)
-        F[1:n, i] = x.data[st+1 : st+n] .* w[1:n]
+        if w === nothing
+            F[1:n, i] = x.data[st+1 : st+n]
+        else
+            F[1:n, i] = x.data[st+1 : st+n] .* w[1:n]
+        end
     end
     return F
 end

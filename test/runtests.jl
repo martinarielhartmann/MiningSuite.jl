@@ -917,6 +917,10 @@ test_new_ops!()
 # operators validated against the ref_new.h5 MATLAB reference
 test_ref_new!()
 
+# mirfeatures battery (self-contained, synthetic AM tone)
+include(joinpath(PKGDIR, "test", "test_mirfeatures.jl"))
+test_mirfeatures!()
+
 # ---------------------------------------------------------------------------
 # sig.flux / aud.flux options (Median, Halfwave, Dist, Inc) validated against
 # the ref/ref_flux.h5 MATLAB R2026a reference (see /home/gpu/miningsuite/

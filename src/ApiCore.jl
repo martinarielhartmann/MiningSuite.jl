@@ -85,6 +85,10 @@ function as_timeseries(x)
         y, xx = x
         return y, xx
     end
+    if x isa AbstractVector
+        # plain vector: unit sample spacing (MATLAB `sig.peaks` semantics)
+        return (vec(x), 1:length(x))
+    end
     throw(ArgumentError(
         "Miningsuite: expected a Signal or a (y, x) time series; got $(typeof(x))"))
 end

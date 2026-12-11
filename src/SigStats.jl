@@ -47,14 +47,17 @@ end
 # --- spectral shape statistics --------------------------------------------
 
 """
-    spectralentropy(x; center=false)
+    specmoments(S, f; center=false) -> (entropy, skewness, kurtosis)
 
-Normalised spectral entropy (sig.entropy): the spectrum is rectified,
-normalised to a distribution and its Shannon entropy is reported, normalised
-by log(nbins) so white noise gives ~1.
+Spectral shape statistics of a magnitude spectrum `S` with frequency axis
+`f` (Hz). `S` may be a single spectrum (vector) or a frequency×frames matrix
+(one value per frame). *Entropy* is the normalised Shannon entropy of the
+rectified, normalised spectrum (white noise ≈ 1; `center=true` subtracts the
+mean first). *Skewness* and *kurtosis* are the 3rd and 4th standardised
+moments of the centroid distribution (sig.entropy / sig.skewness /
+sig.kurtosis).
 """
-function spectralentropy(x::Signal; center::Bool = false)
-    S, _ = spectrum(x)
+function specmoments(S::AbstractVector, f::AbstractVector; center::Bool = false)
     n = length(S)
     tot = sum(S)
     m_ = center ? tot / n : 0.0
@@ -65,8 +68,41 @@ function spectralentropy(x::Signal; center::Bool = false)
             s += d * log(d + 1e-12)
         end
     end
-    return -s / log(n)
+    ent = -s / log(n)
+    c, sp = _spectral_centroid_spread(S, f)
+    s3 = 0.0
+    s4 = 0.0
+    @inbounds for i in 1:n
+        d = f[i] - c
+        d2 = d * d
+        s3 += d * d2 * (S[i] / tot)
+        s4 += d2 * d2 * (S[i] / tot)
+    end
+    skw = sp > 0 ? s3 / sp^3 : NaN
+    kur = sp > 0 ? s4 / sp^4 : NaN
+    return (ent, skw, kur)
 end
+
+function specmoments(S::AbstractMatrix, f::AbstractVector; center::Bool = false)
+    nf = size(S, 2)
+    ent = Vector{Float64}(undef, nf)
+    skw = Vector{Float64}(undef, nf)
+    kur = Vector{Float64}(undef, nf)
+    for i in 1:nf
+        ent[i], skw[i], kur[i] = specmoments(view(S, :, i), f; center = center)
+    end
+    return (ent, skw, kur)
+end
+
+"""
+    spectralentropy(x; center=false)
+
+Normalised spectral entropy (sig.entropy): the spectrum is rectified,
+normalised to a distribution and its Shannon entropy is reported, normalised
+by log(nbins) so white noise gives ~1.
+"""
+spectralentropy(x::Signal; center::Bool = false) =
+    specmoments(spectrum(x)...; center = center)[1]
 
 """Spectral centroid and spread in two passes over `(S, f)`."""
 function _spectral_centroid_spread(S, f)
@@ -86,18 +122,7 @@ end
 Spectral kurtosis (sig.kurtosis): the 4th standardised moment of the spectral
 centroid distribution,  sum((f-c)^4 p(f)) / s^4  (s = spectral spread).
 """
-function spectralkurtosis(x::Signal)
-    S, f = spectrum(x)
-    c, s = _spectral_centroid_spread(S, f)
-    sw = sum(S)
-    s4 = 0.0
-    @inbounds for i in eachindex(S)
-        d = f[i] - c
-        d2 = d * d
-        s4 += d2 * d2 * (S[i] / sw)
-    end
-    return s4 / s^4
-end
+spectralkurtosis(x::Signal) = specmoments(spectrum(x)...)[3]
 
 """
     spectralskewness(x)
@@ -105,17 +130,7 @@ end
 Spectral skewness (sig.skewness): the 3rd standardised moment,
 sum((f-c)^3 p(f)) / s^3.
 """
-function spectralskewness(x::Signal)
-    S, f = spectrum(x)
-    c, s = _spectral_centroid_spread(S, f)
-    sw = sum(S)
-    s3 = 0.0
-    @inbounds for i in eachindex(S)
-        d = f[i] - c
-        s3 += d * d * d * (S[i] / sw)
-    end
-    return s3 / s^3
-end
+spectralskewness(x::Signal) = specmoments(spectrum(x)...)[2]
 
 # --- histogram -------------------------------------------------------------
 

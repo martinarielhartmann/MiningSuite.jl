@@ -25,13 +25,29 @@ function roughness(x::Signal; meth::Symbol = :sethares, cthr::Real = 0.01,
     end
     pf = f[pr.index]
     pv = S[pr.index]                       # original (linear) peak magnitudes
-    # MATLAB builds the N x N pairwise matrices and sums the *lower* triangle
-    # (`tril`), so each unordered pair {i, j}, i < j, is counted exactly once
-    # (the diagonal contributes exp(0) - exp(0) = 0). The vassilakis term is
-    # asymmetric in (v1, v2) = (column value, row value): for the kept entry
-    # (row j, col i) that is (v1, v2) = (pv[i], pv[j]). The explicit O(N^2/2)
-    # loop below reproduces sum(tril(rj)) without materialising the N x N
-    # matrices (~7x faster, same result to rounding).
+    rg = roughness_peaks(pf, pv; meth = meth, omin = omin)
+    if normal
+        rg = rg / sum(S .^ 2)
+    end
+    return rg
+end
+
+"""
+    roughness_peaks(pf, pv; meth=:sethares, omin=false)
+
+Sethares/Vassilakis roughness from a peak list (positions in Hz, linear
+magnitudes). The core of [`roughness`](@ref), also used per-frame by the
+`features` battery. MATLAB builds the N x N pairwise matrices and sums the
+*lower* triangle (`tril`), so each unordered pair {i, j}, i < j, is counted
+exactly once (the diagonal contributes exp(0) - exp(0) = 0). The vassilakis
+term is asymmetric in (v1, v2) = (column value, row value): for the kept
+entry (row j, col i) that is (v1, v2) = (pv[i], pv[j]). The explicit
+O(N^2/2) loop reproduces sum(tril(rj)) without materialising the N x N
+matrices (~7x faster, same result to rounding).
+"""
+function roughness_peaks(pf, pv; meth::Symbol = :sethares, omin::Bool = false)
+    N = length(pf)
+    N < 2 && return 0.0
     b1 = 3.51; b2 = 5.75; xstar = 0.24; s1 = 0.0207; s2 = 18.96
     rg = 0.0
     # The cost is dominated by the 2·(N-1) exp() calls per pair (libm-bound,
@@ -49,9 +65,6 @@ function roughness(x::Signal; meth::Symbol = :sethares, cthr::Real = 0.01,
                 rg += (vi * vj)^0.1 * 0.5 * (2vj / (vi + vj))^3.11 * pd
             end
         end
-    end
-    if normal
-        rg = rg / sum(S .^ 2)
     end
     return rg
 end
