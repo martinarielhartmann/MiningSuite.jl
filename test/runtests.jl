@@ -921,6 +921,10 @@ test_ref_new!()
 include(joinpath(PKGDIR, "test", "test_mirfeatures.jl"))
 test_mirfeatures!()
 
+# emotion prediction (miremotionPT port, MATLAB R2026a ground truth)
+include(joinpath(PKGDIR, "test", "test_emotionpt.jl"))
+test_emotionpt!()
+
 # ---------------------------------------------------------------------------
 # sig.flux / aud.flux options (Median, Halfwave, Dist, Inc) validated against
 # the ref/ref_flux.h5 MATLAB R2026a reference (see /home/gpu/miningsuite/

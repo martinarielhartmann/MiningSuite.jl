@@ -150,6 +150,7 @@ include("Eerola.jl")
 include("Ml.jl")
 include("Metre.jl")
 include("MirFeatures.jl")   # features (MIRtoolbox mirfeatures battery)
+include("EmotionPT.jl")     # emotion_pt (miremotionPT: Box-Cox + MLR 8-D model)
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -238,6 +239,7 @@ export Signal, loadwav, loadaudio, loadaudio_raw, duration,
        # MIRtoolbox emotion (miremotion / mirfluctuation / mirhcdf /
        # mirtemporary / miremotionPT)
        Emotion, emotion, fluctuation_spectrum, temporary,
+       EmotionPT, emotion_pt, EMOTIONPT_LABELS,
        # MIRtoolbox machine learning (mircluster / mirclassify / mirquery /
        # mirdist)
        KMeans, Gmm, Classify,
