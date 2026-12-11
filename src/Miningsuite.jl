@@ -135,7 +135,8 @@ include("PhyExtra.jl")      # phy.sync + phy.Point.record
 include("ApiCore.jl")
 include("ApiSig.jl")
 include("ApiAud.jl")
-include("ApiMus.jl")
+# ApiMus.jl is included after the MIRToolbox blocks below (it imports
+# `features` / `emotion_pt` from MirFeatures.jl / EmotionPT.jl).
 include("ApiSeq.jl")
 include("ApiPat.jl")
 include("ApiPhy.jl")
@@ -151,6 +152,7 @@ include("Ml.jl")
 include("Metre.jl")
 include("MirFeatures.jl")   # features (MIRtoolbox mirfeatures battery)
 include("EmotionPT.jl")     # emotion_pt (miremotionPT: Box-Cox + MLR 8-D model)
+include("ApiMus.jl")        # `mus` namespace (imports features / emotion_pt)
 
 # ---------------------------------------------------------------------------
 # Public API

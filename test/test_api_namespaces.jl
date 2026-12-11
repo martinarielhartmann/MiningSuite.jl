@@ -100,6 +100,20 @@ function test_api_namespaces!(x::Signal, wav)
             @test size(mus.hcdf(x))[1] > 0
             @test mus.pulseclarity(x) isa Real
             @test mus.keysom(x) isa AbstractMatrix
+            # MIRToolbox feature battery + emotion (miremotionPT); chord.wav
+            # is short (tempo.Mean = NaN), so the emotion dimensions may be
+            # NaN — assert structure, not finiteness (see test_emotionpt.jl
+            # for the ragtime finite end-to-end check)
+            let f = mus.features(x)
+                @test f isa Dict
+                for g in ("dynamics", "fluctuation", "rhythm", "spectral",
+                          "timbre", "tonal")
+                    @test haskey(f, g)
+                end
+            end
+            @test haskey(mus.features(x; Stat = true), "dynamics")
+            @test mus.emotion(x) isa Miningsuite.EmotionPT
+            @test mus.emotionpt(x) isa Miningsuite.EmotionPT
             @test mus.mode("major") isa MusMode
             @test mus.scale("major", 60) isa MusScale
             # implemented resonance value is accepted ...

@@ -13,6 +13,7 @@
 #   mus.tonalcentroid mus.pulseclarity mus.score mus.group
 #   mus.sequence mus.play mus.output mus.midi2nmat mus.pianoroll
 #   mus.param mus.paramstruct mus.mode mus.scale mus.display
+#   mus.features mus.emotion mus.emotionpt
 
 """
 The `mus` namespace: music-theory operators (MATLAB `+mus` package, R2026a).
@@ -26,8 +27,10 @@ matrix, or a file path.
 Implemented operators: `chromagram`, `keystrength`, `key`, `keysom`,
 `tonalcentroid`, `majorness`, `hcdf`, `spectrum`, `autocor`, `pitch`,
 `tempo`, `pulseclarity`, `score`, `group`, `sequence`, `mode`, `scale`,
-`pianoroll`, `midi2nmat`, `play`, `output`, `display`, and the parameter
-extraction/scoring entry points `param` / `paramstruct`.
+`pianoroll`, `midi2nmat`, `play`, `output`, `display`, the MIRToolbox
+feature battery `features`, the emotion predictors `emotion` /
+`emotionpt`, and the parameter extraction/scoring entry points `param` /
+`paramstruct`.
 """
 module mus
 
@@ -68,6 +71,9 @@ using ..Miningsuite: Signal, Sequence, SeqSequence, loadwav,
                       mus_play as _mus_play,
                       mus_output as _mus_output,
                       mus_display as _mus_display,
+                      # MIRToolbox feature battery + emotion (miremotionPT)
+                      features as _features,
+                      emotion_pt as _emotion_pt,
                       # parameters
                       mus_paramstruct, aud_paramstruct,
                       mus_param, aud_param
@@ -745,5 +751,48 @@ Display. MATLAB counterpart: `mus.display`. Plots the signal /
 sequence (see `display_sig`).
 """
 display(x) = _mus_display(x)
+
+# ===========================================================================
+# mus.features / mus.emotion (MIRToolbox feature battery + emotion)
+# ===========================================================================
+
+"""
+    features(x; Stat=false, Segment=nothing)
+
+Feature battery. MATLAB counterpart: `mus.features` (MIRToolbox
+`mirfeatures`): the dynamics / fluctuation / rhythm / spectral / timbre /
+tonal groups as a nested dict. With `Stat=true` each curve is replaced by
+its statistics, as `mirfeatures(x,'Stat')`; with `Segment` (a vector of
+`[start end]` pairs or a segment curve) one feature tree is returned per
+segment.
+"""
+function features(x; Stat = false, Segment = nothing)
+    return _features(_sig(x); Stat = Stat, Segment = Segment)
+end
+
+"""
+    emotion(x)
+
+8-D emotion prediction. MATLAB counterpart: `mus.emotion`.
+
+Model note: MATLAB R2026a's `mus.emotion` wraps the 2009 Eerola model
+(`miremotion`); this port maps `mus.emotion` to the **miremotionPT**
+model instead (Box-Cox + multiple linear regression on the 65-feature
+`features(x; Stat=true)` vector) — the model recommended in the mirt
+sources. The 2009 Eerola model remains available as top-level
+[`Miningsuite.emotion`](@ref).
+
+Returns an [`EmotionPT`](@ref): valence, energy arousal, tension arousal,
+anger, fear, happiness, sadness, tenderness. As in MATLAB, a NaN feature
+(e.g. `tempo.Mean` on very short signals) propagates to all dimensions.
+"""
+emotion(x) = _emotion_pt(_sig(x))
+
+"""
+    emotionpt(x)
+
+Emotion (miremotionPT model): an alias of [`mus.emotion`](@ref).
+"""
+emotionpt(x) = _emotion_pt(_sig(x))
 
 end # module mus
