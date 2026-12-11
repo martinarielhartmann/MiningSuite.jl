@@ -153,7 +153,7 @@ function vid_operate(v::Video, op::Function)
     return [op(getf(i)) for i in 1:n]
 end
 """
-vid_evaleach — alias of [`vid_operate`](@ref): evaluate a function over
+`vid_evaleach` — alias of [`vid_operate`](@ref): evaluate a function over
 the frames of a [`Video`](@ref) (MATLAB counterpart: `vid.evaleach`).
 """
 const vid_evaleach = vid_operate

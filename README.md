@@ -14,6 +14,7 @@ A **Julia port** of the musical-audio analysis algorithms from **[MiningSuite](h
 - **26 operators** — spectral features, autocorrelation, tempo/pitch estimation, music theory, motion capture, sequences, patterns
 - **Full audio I/O** — WAV, MP3 (mpg123), AIFF, FLAC, OGG with automatic mono downmix
 - **Headless visualization** — 25+ figures via Makie/CairoMakie, exportable to PNG/SVG/PDF
+- **MIRToolbox feature battery** — `mus.features` (mirfeatures), 8-D emotion prediction (`mus.emotion` / `emotion_pt`, miremotionPT), novelty curves, K-means / GMM clustering, k-NN classification, metrical analysis
 - **MATLAB-compatible API** — same namespace structure, same operator names, same option names and defaults
 
 ## Documentation
@@ -147,6 +148,13 @@ See the [**Coverage**](https://martinarielhartmann.github.io/MiningSuite.jl/cove
 - **Roughness** — Sethares spectral roughness
 - **Brightness** — tonal brightness
 - **Majorness** — major/minor tonality
+
+### MIRToolbox feature battery
+- **Features** — `mus.features` (mirfeatures): dynamics, fluctuation, rhythm, spectral, timbre and tonal groups, with `Stat`/`Segment` options
+- **Emotion** — 8-D emotion prediction via `emotion_pt` (miremotionPT: Box-Cox + MLR on the 65-feature vector)
+- **Novelty curves** — `lowenergy`, `fdw`, `regularity`, `beatspectrum`, `harmonicity`, `inharmonicity`, `mir_onsets`, `stat_curve`
+- **Machine learning** — K-means / GMM clustering, k-NN / GMM classification, nearest-prototype query, Earth Mover's Distance
+- **Metre** — metrical grid (`metre`) and metrical centroid (`metroid`)
 
 ### Advanced
 - **Motion capture** — mocap I/O (TSV format)

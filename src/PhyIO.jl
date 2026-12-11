@@ -27,8 +27,8 @@ nframes(m::Mocap) = m.frames
 
 """Marker positions as a (frames × nmarkers × 3) array.
 
-`m.data` is (frames × nmarkers*3) in file (marker-interleaved) order, so
-the (frames × nmarkers*3) → (frames, nmarkers, 3) conversion is a
+`m.data` is `(frames × nmarkers*3)` in file (marker-interleaved) order, so
+the `(frames × nmarkers*3)` → `(frames, nmarkers, 3)` conversion is a
 transposition plus reshape, not a plain reshape."""
 positions(m::Mocap) =
     Base.permutedims(reshape(m.data', (3, m.nmarkers, m.frames)), (3, 2, 1))

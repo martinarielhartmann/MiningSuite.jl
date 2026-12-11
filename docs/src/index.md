@@ -40,6 +40,11 @@ per-operator numbers on the [Validation](validation.md) page.
   `mus.mode`/`mus.scale`.
 - **Rhythm / tempo** — `mus.autocor`, `mus.tempo`, `mus.pitch`, resonance
   weights.
+- **MIRToolbox feature battery** — `mus.features` (mirfeatures: dynamics,
+  fluctuation, rhythm, spectral, timbre, tonal groups), 8-D emotion
+  prediction via `mus.emotion` / `emotion_pt` (miremotionPT), the novelty
+  curve operators, K-means / GMM clustering, k-NN classification and the
+  metrical analysis (`metre`, `metroid`).
 - **Sequences & patterns** — `seq.sequence`, `seq.param*`, `pat.analyze`,
   `pat.cyclic`; `mus.score` (MIDI), `mus.midi2nmat`, `mus.pianoroll`.
 - **Movement & video** — `phy.point`, `phy.mocap`, `phy.mcread`, `vid.video`,

@@ -10,8 +10,8 @@ peak pairs using the Plomp roughness curve:
     s_ij = xstar / (s1 * min(f_i, f_j) + s2)          (lower triangle only)
     d_ij = exp(-b1*s_ij*|f_i - f_j|) - exp(-b2*s_ij*|f_i - f_j|)
 
-Sethares:      R = sum_{i<j} v_i v_j d_ij
-Vassilakis:    R = sum_{i<j} (v_i v_j)^.1 * .5 * (2 v_j/(v_i+v_j))^3.11 * d_ij
+    Sethares:      R = sum_{i<j} v_i v_j d_ij
+    Vassilakis:    R = sum_{i<j} (v_i v_j)^.1 * .5 * (2 v_j/(v_i+v_j))^3.11 * d_ij
 
 Optionally normalised by the total spectral energy (`normal`).
 """

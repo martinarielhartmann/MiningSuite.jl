@@ -81,6 +81,11 @@ root, sseq = pat.analyze([1, 2, 3, 1, 2, 3, 1, 2])
 score = mus.score("song.mid")
 nmat, _ = mus.midi2nmat("song.mid")
 pianoroll = mus.pianoroll(nmat)
+
+# MIRToolbox feature battery
+mus.features(x; Stat = true)           # mirfeatures battery → statistics
+emotion_pt(x)                          # 8-D emotion (miremotionPT)
+metre(x)                               # metrical grid (mirmetre)
 ```
 
 The full operator list for every namespace is in the

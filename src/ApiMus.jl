@@ -781,7 +781,7 @@ model instead (Box-Cox + multiple linear regression on the 65-feature
 `features(x; Stat=true)` vector) — the model recommended in the mirt
 sources. The uncalibrated 2009 Eerola model is not ported.
 
-Returns an [`EmotionPT`](@ref): valence, energy arousal, tension arousal,
+Returns an [`Miningsuite.EmotionPT`](@ref): valence, energy arousal, tension arousal,
 anger, fear, happiness, sadness, tenderness. As in MATLAB, a NaN feature
 (e.g. `tempo.Mean` on very short signals) propagates to all dimensions.
 """

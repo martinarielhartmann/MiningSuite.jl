@@ -33,6 +33,11 @@ MATLAB R2026a is in `AUDIT.md` at the repository root.
 | `brightness` / `roughness` | cutoff / meth, cthr, normal, omin | 1 / 4 | ✅ |
 | `fluctuation` | fsize, fhop, MinRes, Max, Band | 5 | ✅ |
 | `rhythmcomplexity` | Trim, TrimSec, ModRange, NbBands, FrameMs, Overlap, Details | — | ✅ Julia-only (no MATLAB counterpart; port of [rhythmic_complexity](https://github.com/martinarielhartmann/rhythmic_complexity), agrees with the original DSP.jl code to ~1e-8) |
+| `features` (MIRToolbox `mirfeatures`) | Stat, Segment | — | ✅ 6-group battery (dynamics, fluctuation, rhythm, spectral, timbre, tonal); `Stat` curve statistics and per-`Segment` trees; the `mirfluctuation` curve (incl. the `Power2` zero-padding) verified against MATLAB R2026a |
+| novelty curves (`lowenergy`, `fdw`, `regularity`, `beatspectrum`, `harmonicity`, `inharmonicity`, `mir_onsets`, `stat_curve`) | per operator (fsize/fhop, method/order, min/max, strategy/method/frame/fbank/contrast/threshold/…) | — | ✅ mirt novelty operators (the ported subset of the MATLAB `mirlowenergy`/`mirfdw`/…/`mironsets`/`mirstat` option surface) |
+| `emotion_pt` (MIRToolbox `miremotionPT`) | — | — | ✅ 8-D emotion model; model constants transcribed bit-exact from `miremotionPTmodels.mat` (17 significant digits); a deterministic prediction pinned to the MATLAB R2026a `miremotionPT` output on `ragtime.wav` (≤ 2 ulp) |
+| ML (`kmeans_fit`/`cluster_fit`, `gmm_init`/`gmm_fit`, `classify_fit`, `predict`, `query`, `dist_matrix`, `emd`) | per operator (K, kind, ng, covar, …) | — | ✅ KMeans, Gmm (full/diag/spherical/indep), k-NN + GMM classification, nearest-prototype query, Earth Mover's Distance |
+| `metre` / `metroid` (MIRToolbox `mirmetre`/`mirmetroid`) | FrameSize, FrameHop, Min, Max / Gate, Combine | — | ✅ |
 | `chromagram` | wrap, origin, res, wth, fmin, fmax, thr, center, transpose, triangle, normal | 12 | ✅ |
 | `keystrength` / `key` / `keysom` | wth, triangle, transpose / contrast, wth, triangle / wth, triangle, transpose | 3 / 4 / 3 | ✅ |
 | `mus_spectrum` | min, max, res, cent, collapsed, reso, normal, window | ~8 | ✅ |
@@ -72,6 +77,16 @@ MATLAB R2026a is in `AUDIT.md` at the repository root.
    `tau`, `cutoff`, `hilb`, `presilence`, `postsilence`).
 
 ## Recent improvements
+
+**MIRToolbox feature battery (Dec 2026):** the `mirt` (MIRToolbox) feature
+pipeline was ported as the `mus.features` / `features` battery (mirfeatures),
+the 8-D emotion model `emotion_pt` (miremotionPT: Box-Cox + MLR on the
+65-feature `Stat` vector), the novelty-curve operators (`lowenergy`, `fdw`,
+`regularity`, `beatspectrum`, `harmonicity`, `inharmonicity`, `mir_onsets`,
+`stat_curve`), the machine-learning primitives (K-means, GMM, k-NN /
+GMM classification, EMD), and the metre analysis (`metre`, `metroid`).
+The uncalibrated 2009 Eerola emotion model (MATLAB `miremotion`) is
+intentionally not ported — `mus.emotion` maps to `emotion_pt` instead.
 
 **`aud.spectrum` test coverage (Dec 2026):** expanded from 16 to 21 test cases
 (+31%), now covering critical multi-feature parameter combinations:

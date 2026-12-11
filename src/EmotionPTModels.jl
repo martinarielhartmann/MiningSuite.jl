@@ -100,5 +100,9 @@ const EMOTIONPT_MEANRATINGMEAN = vec([
     4.106527777777777 4.0692499999999985 4.208055555555556 2.304361111111111 2.849388888888889 2.307055555555555 2.491944444444444 2.659861111111111
 ])
 
-# Order of the 8 emotion dimensions (MATLAB `emolbl`)
+"""
+Order of the 8 emotion dimensions predicted by [`emotion_pt`](@ref) (the
+MATLAB `emolbl` vector). Index `i` of a prediction vector corresponds to
+`EMOTIONPT_LABELS[i]`.
+"""
 const EMOTIONPT_LABELS = ("Valence", "Energy Arousal", "Tension Arousal", "Anger", "Fear", "Happiness", "Sadness", "Tenderness")

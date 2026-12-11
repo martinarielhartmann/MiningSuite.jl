@@ -6,6 +6,41 @@ All notable changes to Miningsuite.jl are documented here. This project follows 
 
 ### Added
 
+#### December 2026 - MIRToolbox feature battery (mirt port)
+
+- **`mus.features` / `features`** — the mirfeatures battery (port of the
+  MATLAB `mirt`/MIRToolbox sources in `rhythmic_complexity/src/mirt`):
+  dynamics, fluctuation, rhythm, spectral, timbre and tonal groups; the
+  `Stat` (per-curve statistics) and `Segment` (one tree per segment)
+  options; input normalised to unit RMS as in MATLAB. The
+  `mirfluctuation` curve (incl. the `Power2` zero-padding to
+  `2^nextpow2(rate/minres)`) is verified bin-for-bin against MATLAB R2026a.
+- **Novelty-curve operators** — `lowenergy`, `fdw`, `regularity`,
+  `beatspectrum`, `harmonicity`, `inharmonicity`, `mir_onsets` and
+  `stat_curve` (MIRToolbox `mirlowenergy`, `mirfdw`, `mirregularity`,
+  `mirbeatspectrum`, `mirharmonicity`, `mirinharmonicity`, `mironsets`,
+  `mirstat`).
+- **`emotion_pt` (miremotionPT)** — 8-D emotion prediction (Valence,
+  Energy Arousal, Tension Arousal, Anger, Fear, Happiness, Sadness,
+  Tenderness): Box-Cox transform + multiple linear regression on the
+  65-feature `Stat` vector. Model constants transcribed bit-exact from
+  `miremotionPTmodels.mat`; a deterministic prediction is pinned to the
+  MATLAB R2026a `miremotionPT` output on `ragtime.wav` (≤ 2 ulp).
+  The uncalibrated 2009 Eerola model (`miremotion`) is intentionally not
+  ported; `mus.emotion` / `mus.emotionpt` map to `emotion_pt`.
+- **Machine learning** — `kmeans_fit` / `cluster_fit` (KMeans),
+  `gmm_init` / `gmm_fit` (Gmm: full/diag/spherical/indep), `classify_fit`
+  / `predict` (k-NN and GMM), `query` (nearest prototype), `dist_matrix`
+  and `emd` (Earth Mover's Distance) — the `mircluster` / `mirclassify` /
+  `mirquery` / `mirdist` ports.
+- **Metre** — `metre` (the `mirmetre` metrical grid) and `metroid` (the
+  `mirmetroid` metrical centroid).
+- **Supporting fixes** — raw-frame option in `SigUtil.frame` (mirframe),
+  rectangular frames / true per-frame RMS in `ApiSig.rms(Frame=true)`
+  (mirrms), specmoments-style per-frame spectral-shape statistics
+  (`specmoments`), reusable `roughness_peaks` for per-frame roughness, and
+  `as_timeseries` accepting plain vectors.
+
 #### December 2026 - Comprehensive Performance Optimization Campaign
 
 **Major Performance Improvements:**
